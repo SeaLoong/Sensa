@@ -37,6 +37,8 @@ python -X utf8 scripts/install-avatar-lab.py "<Avatar project>" --tests
 | Capabilities/* | Contact、PB、SPS 和 Shader 分项 |
 | Capabilities/QuickStart.unity | 隐藏合成传输 fixture，不是产品入门路线 |
 
+双人复测时，两位玩家都穿 PresetBench，关闭 World 的 EXTRA MARKERS。发送者打开 **Preset bench → Partner probe (R)**，接收者应看见发送者右手出现测试棒。把中环对准接收者胸前方框并将棒尖朝内，接收者在 Sensa 观察 `MyContact_SenderType`（其他头像为 2）和 `Sensa/Pose/v1/Main/Others/**`。随后关闭右手棒，检查对方看到棒消失、SenderType 归零。再让一位观察者在开关已打开时加入，复测可见状态。已有场景可再次运行 **Create preset axis bench** 补上右手棒。
+
 原生 SPS、SPS OSC 开关、测量选择、道具可见性和桌面输入相互独立。棒棒糖和合成 Shader 初始关闭。安装 Gesture Manager 后可用它预览，但不能代替真实客户端抓取或 OSC。
 
 ## 检查与边界

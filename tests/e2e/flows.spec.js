@@ -277,6 +277,29 @@ test('help, output editing, conflicts and profile dialog remain usable', { tag: 
   await expect(page.getByRole('heading', { name:/CI edited profile/ })).toBeVisible();
 });
 
+test('case 08 clears the aperture, withdraws and returns to half insertion', { tag: ['@osc', '@input'] }, async ({ page, rig }, info) => {
+  await mode(page, 'OSC');
+  const samples = (x, z) => poseSamples({ x, z, instance: 'Main' });
+  const feed = await rig.startFeed(samples(0, 0), 80, { bundle: true });
+  const observations = [];
+  try {
+    for (const [stop, x, z, engaged] of [
+      ['CENTER', 0, 0, true], ['SIDE MISS', .06, 0, false], ['WITHDRAW', 0, -.35, false], ['CENTER', 0, 0, true],
+    ]) {
+      await feed.set(samples(x, z));
+      let observed;
+      await expect.poll(async () => {
+        observed = (await rig.overview()).poseTracking.observations.find(row => row.instance === 'Main' && row.party === 'Others');
+        return observed?.valid && observed.sampleCount === 24 && observed.engaged === engaged &&
+          Math.abs(observed.tip.x - x) < .001 && Math.abs(observed.tip.z - (z + .1)) < .001 &&
+          Math.abs(observed.depth - (engaged ? .5 : 0)) < .001;
+      }).toBe(true);
+      observations.push({ stop, tip: observed.tip, engaged: observed.engaged, depth: observed.depth });
+    }
+    await info.attach('case-08-aperture-recovery.json', { body: JSON.stringify(observations), contentType: 'application/json' });
+  } finally { await feed.stop(); }
+});
+
 test('paired pose is diagnostic by default, explicit opt-in drives, missing landmark stops', { tag: ['@osc','@transport','@visual'] }, async ({ page, rig }) => {
   await enable(page, ['Mock UDP']); await mode(page, 'OSC');
   const feed = await rig.startFeed(poseSamples());

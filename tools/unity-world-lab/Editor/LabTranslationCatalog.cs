@@ -9,6 +9,7 @@ namespace SensaLab
             { "PresetBench: align the shaft midpoint to the frame, tip inward. CAPTURE, then CENTER between axes.", "PresetBench：棒身中环对准方框，尖端朝内，按 CAPTURE 记下零位。换轴前按 CENTER。" },
             { "Press the same axis twice for + / -. native-contact-xyz | pose-osr2 | pose-six-axis", "同一轴按两次测正负方向。native-contact-xyz | pose-osr2 | pose-six-axis" },
             { "Avatar Root steps: self-four-anchor-xyz | self-contact-xyz. Use Home to end the plug test.", "头像 Root XYZ 菜单：self-four-anchor-xyz 或 self-contact-xyz。HOME 结束测试棒动作。" },
+            { "SIDE MISS: Pose outside, Contact still active. WITHDRAW: Contact off. CENTER: recover.", "SIDE MISS 横移出孔，Contact 仍接触。WITHDRAW 完全退出，Contact 门控关闭。CENTER 回中复测。" },
             { "ONE PLUG / THREE RECEIVER SETUPS", "一根测试棒，三种接收方式" },
             { "SPS: sps-limited / ogb-depth. Approach on axis, then move sideways at the same depth.", "SPS：选 sps-limited 或 ogb-depth。沿轴靠近，再保持深度左右平移。" },
             { "EXTRA MARKERS adds a tip Contact and three LabPair pose markers.", "额外标记开关启用尖端 Contact 和 LabPair 三个姿态点。" },

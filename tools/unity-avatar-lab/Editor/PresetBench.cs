@@ -21,6 +21,8 @@ namespace SensaAvatarLab
         const string Folder = "Assets/SensaAvatarLab/PresetBench";
         public const string Scene = Folder + "/PresetBench.unity";
         const string Step = "Sensa/Lab/RootStep";
+        const string Partner = "Sensa/Lab/PartnerProbe";
+        const string PartnerName = "Partner probe";
         const string Reports = "SenderType,SenderLocalPosition,SenderVelocity,PointSeparation,ProximitySpeed";
         static readonly string[] ContactFields = { "MyContact", "MyContact_SenderType", "MyContact_SenderLocalPositionX",
             "MyContact_SenderLocalPositionY", "MyContact_SenderLocalPositionZ", "MyContact_SenderVelocityX",
@@ -64,7 +66,13 @@ namespace SensaAvatarLab
         public static void Create()
         {
             AvatarLab.PrepareTests();
-            if (File.Exists(Scene)) { EditorSceneManager.OpenScene(Scene); return; }
+            if (File.Exists(Scene))
+            {
+                var existing = EditorSceneManager.OpenScene(Scene);
+                var descriptor = existing.GetRootGameObjects().Single(g => g.GetComponent<VRCAvatarDescriptor>() != null);
+                if (AddPartnerProbe(descriptor)) { AssetDatabase.SaveAssets(); EditorSceneManager.SaveScene(existing); }
+                return;
+            }
             var advanced = typeof(VRCContactReceiver).GetField("advancedParameters");
             if (advanced == null || !advanced.FieldType.IsEnum)
                 throw new InvalidOperationException("PresetBench requires matching VRChat Avatars and Base SDK 3.10.6 or newer.");
@@ -167,9 +175,71 @@ namespace SensaAvatarLab
             merge.layerType = VRCAvatarDescriptor.AnimLayerType.FX;
             merge.pathMode = MergeAnimatorPathMode.Absolute;
             bench.gameObject.AddComponent<ModularAvatarMenuInstaller>().menuToAppend = installer;
+            AddPartnerProbe(avatar);
             foreach (var asset in new UnityEngine.Object[] { fx, installer, controls, steps }) EditorUtility.SetDirty(asset);
             AssetDatabase.SaveAssets();
             if (!EditorSceneManager.SaveScene(scene, Scene)) throw new IOException("Could not save " + Scene);
+        }
+
+        static bool AddPartnerProbe(GameObject avatar)
+        {
+            var animator = avatar.GetComponent<Animator>();
+            var hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            if (hand == null) throw new InvalidOperationException("PresetBench requires a humanoid right hand.");
+            if (hand.Find(PartnerName) != null) return false;
+            var bench = avatar.transform.Find("Preset bench");
+            var menu = AssetDatabase.LoadAssetAtPath<VRCExpressionsMenu>(Folder + "/Preset controls.asset");
+            var fx = AssetDatabase.LoadAssetAtPath<AnimatorController>(Folder + "/Bench.controller");
+            var profile = bench.Find("Main").GetComponent<SensaPoseSocket>().profile;
+            var finger = animator.GetBoneTransform(HumanBodyBones.RightMiddleProximal);
+            var probe = Node(hand, PartnerName, Vector3.zero);
+            if (finger != null)
+            {
+                probe.position = finger.position;
+                probe.rotation = Quaternion.FromToRotation(Vector3.forward, (finger.position - hand.position).normalized);
+            }
+            var pose = probe.gameObject.AddComponent<SensaPosePlug>();
+            pose.profile = profile;
+            pose.rootMarker = probe;
+            pose.tipMarker = Node(probe, "Tip", Vector3.forward * .20f);
+            pose.sideMarker = Node(probe, "Side", Vector3.right * .03f);
+            var tip = pose.tipMarker.gameObject.AddComponent<VRCContactSender>();
+            tip.radius = SensaPoseProtocol.MarkerRadius;
+            tip.localOnly = false;
+            tip.collisionTags = new List<string> { "SensaLabContact" };
+            Visual(probe, "Shaft", PrimitiveType.Cube, Vector3.forward * .10f, new Vector3(.012f, .012f, .20f));
+            Visual(probe, "Center band", PrimitiveType.Cube, Vector3.forward * .10f, new Vector3(.025f, .025f, .008f));
+            Visual(pose.sideMarker, "Roll reference", PrimitiveType.Sphere, Vector3.zero, Vector3.one * .015f);
+            probe.gameObject.SetActive(false);
+
+            SensaSensorUtility.Parameter(bench.gameObject, Partner, ParameterSyncType.Bool, true);
+            fx.AddParameter(Partner, AnimatorControllerParameterType.Bool);
+            fx.AddLayer(PartnerName);
+            var layers = fx.layers;
+            var layer = layers[layers.Length - 1];
+            layer.defaultWeight = 1;
+            fx.layers = layers;
+            for (int i = 0; i < 2; i++)
+            {
+                var clip = new AnimationClip { name = i == 0 ? "Partner probe off" : "Partner probe on" };
+                clip.SetCurve(AnimationUtility.CalculateTransformPath(probe, avatar.transform), typeof(GameObject),
+                    "m_IsActive", AnimationCurve.Constant(0, 1, i));
+                AssetDatabase.AddObjectToAsset(clip, fx);
+                var state = layer.stateMachine.AddState(clip.name);
+                state.motion = clip;
+                state.writeDefaultValues = false;
+                if (i == 0) layer.stateMachine.defaultState = state;
+                var transition = layer.stateMachine.AddAnyStateTransition(state);
+                transition.hasExitTime = false;
+                transition.duration = 0;
+                transition.canTransitionToSelf = false;
+                transition.AddCondition(i == 0 ? AnimatorConditionMode.IfNot : AnimatorConditionMode.If, 0, Partner);
+            }
+            menu.controls.Add(new VRCExpressionsMenu.Control { name = "Partner probe (R)", type = VRCExpressionsMenu.Control.ControlType.Toggle,
+                parameter = new VRCExpressionsMenu.Control.Parameter { name = Partner }, value = 1 });
+            EditorUtility.SetDirty(menu);
+            EditorUtility.SetDirty(fx);
+            return true;
         }
 
         static IEnumerable<VRCExpressionsMenu.Control> Controls(VRCExpressionsMenu menu, HashSet<VRCExpressionsMenu> visited)
@@ -211,10 +281,37 @@ namespace SensaAvatarLab
             finally { UnityEngine.Object.DestroyImmediate(helper); }
         }
 
+        static void CheckPartnerToggle(GameObject avatar, RuntimeAnimatorController fx)
+        {
+            var clone = UnityEngine.Object.Instantiate(avatar);
+            try
+            {
+                clone.SetActive(true);
+                var animator = clone.GetComponent<Animator>();
+                animator.runtimeAnimatorController = fx;
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                animator.Rebind();
+                var probe = animator.GetBoneTransform(HumanBodyBones.RightHand).Find(PartnerName);
+                // A shared Bool must drive the compiled FX on an observer as well as on the wearer.
+                if (animator.parameters.Any(p => p.name == "IsLocal")) animator.SetBool("IsLocal", false);
+                foreach (bool enabled in new[] { false, true, false })
+                {
+                    animator.SetBool(Partner, enabled);
+                    animator.Update(.1f);
+                    animator.Update(.1f);
+                    if (probe.gameObject.activeInHierarchy != enabled ||
+                        probe.GetComponentsInChildren<VRCContactSender>(true).Count(s => s.isActiveAndEnabled) != (enabled ? 4 : 0))
+                        throw new InvalidOperationException("Built FX did not switch the partner probe and its senders together.");
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(clone); }
+        }
+
         [Serializable] class BundleReport
         {
-            public int verifiedParameters, rootSteps, poseReceivers;
+            public int verifiedParameters, rootSteps, poseReceivers, partnerSenders;
             public string avatarsSdk, vrcFury;
+            public bool partnerToggleVerified;
             public string[] sharedParameters;
         }
 
@@ -230,7 +327,7 @@ namespace SensaAvatarLab
                 var parameters = descriptor.expressionParameters.parameters;
                 var receivers = avatar.GetComponentsInChildren<VRCContactReceiver>(true);
                 var native = receivers.Single(r => r.parameter == "MyContact");
-                var required = ContactFields.Concat(new[] { "MyPB_Stretch", "MyPB_IsGrabbed", "Depth", Step, "Sensa/SPS/Root/Sample" })
+                var required = ContactFields.Concat(new[] { "MyPB_Stretch", "MyPB_IsGrabbed", "Depth", Step, Partner, "Sensa/SPS/Root/Sample" })
                     .Concat(Enumerable.Range(0, 4).Select(i => "Sensa/SPS/Root/P" + i))
                     .Concat(SensaContactProtocol.PublicLeaves.Select(leaf => "Sensa/Contact/Root/" + leaf))
                     .Concat(SensaPoseProtocol.Markers.SelectMany(marker => Enumerable.Range(0, 8)
@@ -243,7 +340,7 @@ namespace SensaAvatarLab
                     animator.Rebind();
                     var fxNames = new HashSet<string>(animator.parameters.Select(p => p.name));
                     var missing = required.Where(name => !fxNames.Contains(name) || !parameters.Any(p => p.name == name &&
-                        p.networkSynced == (name == Step || name == "Depth"))).ToArray();
+                        p.networkSynced == (name == Step || name == "Depth" || name == Partner))).ToArray();
                     if (missing.Length != 0) throw new InvalidOperationException("Missing FX/expression/sync contract: " + string.Join(", ", missing));
                 }
                 finally { UnityEngine.Object.DestroyImmediate(helper); }
@@ -252,6 +349,23 @@ namespace SensaAvatarLab
                     c.parameter?.name == Step && c.value == i)) || !controls.Any(c => c.type == VRCExpressionsMenu.Control.ControlType.RadialPuppet &&
                     c.subParameters.Any(p => p.name == "Depth")))
                     throw new InvalidOperationException("Root steps or Depth dial missing from built expression menu.");
+                if (!controls.Any(c => c.type == VRCExpressionsMenu.Control.ControlType.Toggle && c.parameter?.name == Partner && c.value == 1) ||
+                    !parameters.Any(p => p.name == Partner && p.networkSynced && !p.saved && p.defaultValue == 0 && p.valueType == VRCExpressionParameters.ValueType.Bool))
+                    throw new InvalidOperationException("Partner probe toggle must be shared and initially off.");
+                var senders = avatar.GetComponentsInChildren<VRCContactSender>(true);
+                var rightHand = avatar.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.RightHand);
+                var rig = rightHand.Find(PartnerName);
+                if (rig == null || rig.gameObject.activeSelf) throw new InvalidOperationException("Check the right-hand partner probe's initial state.");
+                foreach (var tag in SensaPoseProtocol.Markers.Select(m => SensaPoseProtocol.Tag("LabPair", m)).Concat(new[] { "SensaLabContact" }))
+                {
+                    var sender = senders.Single(s => s.collisionTags.Contains(tag));
+                    var point = rig.InverseTransformPoint((sender.rootTransform ?? sender.transform).TransformPoint(sender.position));
+                    var expected = tag == "SensaLabContact" || tag == SensaPoseProtocol.Tag("LabPair", "Tip") ? Vector3.forward * .20f :
+                        tag == SensaPoseProtocol.Tag("LabPair", "Side") ? Vector3.right * .03f : Vector3.zero;
+                    if (sender.localOnly || !sender.transform.IsChildOf(rig) || Vector3.Distance(point, expected) > .001f)
+                        throw new InvalidOperationException("Check remote sender geometry for " + tag);
+                }
+                CheckPartnerToggle(avatar, descriptor.baseAnimationLayers.Single(l => l.type == VRCAvatarDescriptor.AnimLayerType.FX).animatorController);
                 var field = native.GetType().GetField("advancedParameters");
                 if (!native.allowOthers || !native.collisionTags.Contains("SensaLabContact") || !Equals(field.GetValue(native), Enum.Parse(field.FieldType, Reports)) ||
                     !avatar.GetComponentsInChildren<VRCPhysBone>(true).Any(b => b.parameter == "MyPB" && b.maxStretch > 0) ||
@@ -261,7 +375,7 @@ namespace SensaAvatarLab
                     avatarsSdk = UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.vrchat.avatars/package.json").version,
                     vrcFury = UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.vrcfury.vrcfury/package.json").version,
                     verifiedParameters = required.Length, rootSteps = Steps.Length, poseReceivers = 24,
-                    sharedParameters = new[] { Step, "Depth" }
+                    partnerSenders = 4, partnerToggleVerified = true, sharedParameters = new[] { Step, "Depth", Partner }
                 }, true));
                 Debug.Log("SENSA_PRESET_BENCH_VALIDATED " + required.Length + " FX/expression parameters");
             }

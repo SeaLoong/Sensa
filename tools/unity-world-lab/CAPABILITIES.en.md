@@ -43,6 +43,8 @@ Wear **PresetBench** to use the catalog paths `MyContact`, `MyPB`, `Main/Others`
 | `native-pb-stretch`, `osc-l0` | Grab, stretch and release the ball to check MyPB_Stretch and MyPB_IsGrabbed. The separate Depth / L0 dial supplies a 0–1 generic OSC input. |
 | `sps-limited`, `ogb-depth` | Switch to FullFlow and enable SPS OSC. Use the same plug and center to compare lateral movement at fixed insertion. |
 
+**Contact loss and recovery.** After alignment and CAPTURE, keep the avatar still. Press **SIDE MISS** to move 6 cm sideways. The shaft clears the 4 cm aperture, so Pose should disengage while the tip stays inside MyContact. Press **WITHDRAW** to pull the tip 25 cm behind the entry plane. SenderType should return to zero. Press **CENTER** to recheck Pose engagement and SenderType 3 (world) at the original position. Watch the readings in Sensa. If an input timeout triggered an emergency stop, clear it and enable input manually before checking outputs. Repeated presses hold the same stop. For the two-player right-hand probe check, turn off EXTRA MARKERS so only one LabPair source is present.
+
 ## Known-geometry references
 
 The independent Point fixture uses a 0.001-radius Sender, 2-radius Receivers and tetrahedral axis offsets of ±0.35. Its generator and decoder both read `SensaPoseProtocol`; inspect actual proximity readings in the current scene. The layout uses its own reference object, without the SPS four-anchor tracking AvatarRootLocal frame or Sample counter.

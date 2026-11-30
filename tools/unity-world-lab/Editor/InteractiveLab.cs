@@ -139,8 +139,8 @@ namespace SensaLab
             ValidatePresetRoutes();
         }
 
-        static readonly string[] AxisActions = { "CaptureCenter", "Center", "Depth", "Surge", "Sway", "Roll", "Yaw", "Pitch" };
-        static readonly string[] AxisLabels = { "CAPTURE", "CENTER", "Z / L0", "Y / L1", "X / L2", "ROLL / R0", "YAW / R1", "PITCH / R2" };
+        static readonly string[] AxisActions = { "CaptureCenter", "Center", "Depth", "Surge", "Sway", "Roll", "Yaw", "Pitch", "SideMiss", "Withdraw" };
+        static readonly string[] AxisLabels = { "CAPTURE", "CENTER", "Z / L0", "Y / L1", "X / L2", "ROLL / R0", "YAW / R1", "PITCH / R2", "SIDE MISS", "WITHDRAW" };
 
         static void ConfigureAxisControls(Transform area)
         {
@@ -232,7 +232,7 @@ namespace SensaLab
                 + "Contact: match SensaLabContact on your Avatar receiver (SDK 3.10.6+).\n"
                 + "Try native-contact-axial, then native-contact-separation. Compare sideways motion.\n"
                 + "Pose: select a FullFlow socket. Load pose-aligned-depth and select its actual path.\n"
-                + "Move through the opening, then out to the side. Check validity in Sensa.\n"
+                + "SIDE MISS: Pose outside, Contact still active. WITHDRAW: Contact off. CENTER: recover.\n"
                 + "PresetBench: align the shaft midpoint to the frame, tip inward. CAPTURE, then CENTER between axes.\n"
                 + "Press the same axis twice for + / -. native-contact-xyz | pose-osr2 | pose-six-axis\n"
                 + "Avatar Root steps: self-four-anchor-xyz | self-contact-xyz. Use Home to end the plug test.";
@@ -246,6 +246,7 @@ namespace SensaLab
         {
             public string unity, poseChannel, tipTag;
             public int contactReceivers, axisButtons, verifiedAxisStops;
+            public bool lossAndRecoveryVerified;
             public float tipDistanceMeters, sideOffsetMeters;
             public bool extraMarkersInitiallyOff;
         }
@@ -281,6 +282,20 @@ namespace SensaLab
                             Quaternion.Angle(target.transform.rotation, basis * Quaternion.Euler(sign * angles[i])) > .1f)
                             throw new InvalidOperationException("Incorrect plug displacement: " + AxisActions[i + 2]);
                     }
+                }
+                // Repeat fixed stops to detect a sign change or accumulated drift.
+                foreach (string action in new[] { "SideMiss", "SideMiss", "Withdraw", "Withdraw", "Center" })
+                {
+                    typeof(LabPlacement).GetMethod(action).Invoke(placement, null);
+                    apply.Invoke(placement, new object[] { 1f });
+                    var tip = Quaternion.Inverse(basis) * (target.transform.TransformPoint(Vector3.forward * .20f) - pivot);
+                    var expected = action == "SideMiss" ? new Vector3(.06f, 0, .10f) :
+                        action == "Withdraw" ? Vector3.back * .25f : Vector3.forward * .10f;
+                    bool insideAperture = tip.z > 0 && new Vector2(tip.x, tip.y).magnitude <= SensaPoseProtocol.ApertureRadius;
+                    bool touching = tip.magnitude < .21f + SensaPoseProtocol.MarkerRadius;
+                    if (Vector3.Distance(tip, expected) > .00001f || Quaternion.Angle(target.transform.rotation, basis) > .1f ||
+                        insideAperture != (action == "Center") || touching != (action != "Withdraw"))
+                        throw new InvalidOperationException("Incorrect calibrated gate stop: " + action);
                 }
                 return shifts.Length * 2;
             }
@@ -360,7 +375,7 @@ namespace SensaLab
                 throw new InvalidOperationException("Check the calibrated plug controls.");
             Directory.CreateDirectory("Validation/interaction");
             File.WriteAllText("Validation/interaction/preset-routes.json", JsonUtility.ToJson(new PresetRouteReport {
-                unity = Application.unityVersion, contactReceivers = receivers.Length, axisButtons = controls.Length, verifiedAxisStops = ValidateAxisStops(),
+                unity = Application.unityVersion, contactReceivers = receivers.Length, axisButtons = controls.Length, verifiedAxisStops = ValidateAxisStops(), lossAndRecoveryVerified = true,
                 poseChannel = "LabPair", tipTag = "SensaLabContact", tipDistanceMeters = markers.Find("Tip").localPosition.z,
                 sideOffsetMeters = markers.Find("Side").localPosition.x, extraMarkersInitiallyOff = !markers.gameObject.activeSelf
             }, true));

@@ -37,7 +37,15 @@ namespace SensaLab
             Display();
         }
 
-        public void Center() { SelectAxis(0, "CENTER", Vector3.zero, Vector3.zero); }
+        public void Center() { FixedStop("CENTER", Vector3.zero); }
+        public void SideMiss() { FixedStop("SIDE MISS", Vector3.right * .06f); }
+        public void Withdraw() { FixedStop("WITHDRAW", Vector3.back * .35f); }
+
+        private void FixedStop(string label, Vector3 offset)
+        {
+            lastAxis = 0;
+            MoveTo(label, offset, Vector3.zero);
+        }
         public void Depth() { SelectAxis(1, "Z / L0", Vector3.forward * .04f, Vector3.zero); }
         public void Surge() { SelectAxis(2, "Y / L1", Vector3.up * .02f, Vector3.zero); }
         public void Sway() { SelectAxis(3, "X / L2", Vector3.right * .02f, Vector3.zero); }
@@ -47,6 +55,13 @@ namespace SensaLab
 
         private void SelectAxis(int axis, string label, Vector3 offset, Vector3 angles)
         {
+            direction = lastAxis == axis ? -direction : 1;
+            lastAxis = axis;
+            MoveTo(label + (direction > 0 ? " +" : " -"), offset * direction, angles * direction);
+        }
+
+        private void MoveTo(string label, Vector3 offset, Vector3 angles)
+        {
             if (!hasReference)
             {
                 axisStatus = "Align the plug, then CAPTURE";
@@ -55,15 +70,13 @@ namespace SensaLab
             }
             Drop();
             hand = 0;
-            direction = lastAxis == axis ? -direction : 1;
-            lastAxis = axis;
             fromRotation = target.rotation;
             fromCenter = target.position + fromRotation * Vector3.forward * HalfLength;
-            toRotation = referenceRotation * Quaternion.Euler(angles * direction);
-            toCenter = referenceCenter + referenceRotation * (offset * direction);
+            toRotation = referenceRotation * Quaternion.Euler(angles);
+            toCenter = referenceCenter + referenceRotation * offset;
             started = Time.time;
             moving = true;
-            axisStatus = label + (axis == 0 ? "" : direction > 0 ? " +" : " -");
+            axisStatus = label;
             StopVelocity();
             Display();
         }

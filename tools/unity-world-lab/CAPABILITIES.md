@@ -43,6 +43,8 @@
 | `native-pb-stretch`、`osc-l0` | 拉住圆球并松手，检查 MyPB_Stretch 和 MyPB_IsGrabbed。Depth / L0 旋钮单独提供 0～1 的通用 OSC 输入。 |
 | `sps-limited`、`ogb-depth` | 换穿 FullFlow、启用 SPS OSC，使用同一根测试棒和同一零位，比较同深度横移时的主轴变化。 |
 
+**失去接触与恢复**　对准并 CAPTURE 后，保持头像不动。按 **SIDE MISS** 横移 6 cm，轴线越过半径 4 cm 的孔口，此时 Pose 应显示未进入，棒尖仍在 MyContact 接收器内。按 **WITHDRAW**，棒尖退到入口前 25 cm，SenderType 应归零。按 **CENTER** 回到同一零位，检查 Pose 重新进入、SenderType 恢复为 3（World）。这里观察 Sensa 读数；若已触发输入超时急停，恢复输出还需手动解除急停并启用输入。按钮可以重复按。双人测试右手棒时关闭 EXTRA MARKERS，一次只用一个 LabPair 信号源。
+
 ## 已知几何参考
 
 独立 Point fixture 使用半径 0.001 的 Sender、半径 2 的 Receiver，以及各轴偏移 ±0.35 的四面体布局。生成器和解码器共同读取 `SensaPoseProtocol`；数值以当前场景的实际接近值为准。该场景围绕独立参考对象布局，不使用 SPS 四点定位 的 AvatarRootLocal 坐标或 Sample 计数。

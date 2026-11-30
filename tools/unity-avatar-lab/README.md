@@ -37,6 +37,8 @@ Editor menu paths remain stable English IDs for automation. Generated Avatar men
 | Capabilities/* | Contact, PB, SPS and shader isolation |
 | Capabilities/QuickStart.unity | Hidden synthetic transport fixture, not product onboarding |
 
+For a two-player check, both players wear PresetBench and turn off EXTRA MARKERS in the world. The sender turns on **Preset bench → Partner probe (R)**. The receiver should see the probe on the sender's right hand. Align its middle band with the receiver's chest frame, tip inward. On the receiver's Sensa instance, watch `MyContact_SenderType` (2 for another avatar) and `Sensa/Pose/v1/Main/Others/**`. Switch off the probe and check that it disappears for the receiver and SenderType returns to zero. Also have an observer join while the probe is on. Run **Create preset axis bench** again to add the probe to an existing scene.
+
 Native SPS activation, the SPS OSC toggle, measurement selection, prop visibility and desktop input are separate. The lollipop and synthetic shader start off. Gesture Manager, when installed, is an optional preview aid and does not replace real client grabbing or OSC.
 
 ## Checks and boundaries

@@ -55,9 +55,9 @@ export function contactRootSamples(z, sample, valid = true, { velocityZ = .2, x 
     ['Radius', radius], ['Sample', sample],
   ].map(([name, value]) => [prefix + '/' + name, value]);
 }
-export function poseSamples() {
-  return [['Root', [.02, 0, -.1]], ['Tip', [.02, 0, .1]], ['Side', [.05, 0, -.1]]].flatMap(([marker, position]) =>
-    Array.from({ length: 8 }, (_, a) => [`Sensa/Pose/v1/Demo/Others/${marker}/A${a}`,
+export function poseSamples({ x = .02, z = 0, instance = 'Demo' } = {}) {
+  return [['Root', [x, 0, z - .1]], ['Tip', [x, 0, z + .1]], ['Side', [x + .03, 0, z - .1]]].flatMap(([marker, position]) =>
+    Array.from({ length: 8 }, (_, a) => [`Sensa/Pose/v1/${instance}/Others/${marker}/A${a}`,
       1 - (Math.hypot(position[0] - (a & 1 ? .35 : -.35), position[1] - (a & 2 ? .35 : -.35), position[2] - (a & 4 ? .35 : -.35)) - .001) / 2]));
 }
 
