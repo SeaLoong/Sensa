@@ -14,7 +14,8 @@ const compiled = await build({
   stdin: { contents: `
     export {default as Toolbar} from './src/web/SignalDraftToolbar.jsx';
     export {default as Mappings} from './src/web/AxisMappingsPanel.jsx';
-    export {default as Pipeline, OutputRoutingSummary as Routing,formatSavedBindingSource} from './src/web/SignalPipelineWorkspace.jsx';
+    export {default as OutputIdentity,formatSavedBindingSource} from './src/web/OutputIdentity.jsx';
+    export {default as Pipeline} from './src/web/SignalPipelineWorkspace.jsx';
     export {updateComputedView,pruneComputedView} from './src/web/ComputedSignalsPanel.jsx';
     export {default as OutputBindings} from './src/web/OutputBindings.jsx';
     export {setLocale,t} from './src/web/i18n.js';
@@ -26,7 +27,7 @@ const compiled = await build({
     builder.onResolve({ filter: /^react(?:\/.*)?$/ }, args => ({ path: pathToFileURL(require.resolve(args.path)).href, external: true }));
   } }],
 });
-const { Toolbar, Mappings, Pipeline, Routing, formatSavedBindingSource, updateComputedView, pruneComputedView, OutputBindings, setLocale, t, buildSignalDrafts, createOutputConfig,
+const { Toolbar, Mappings, Pipeline, OutputIdentity, formatSavedBindingSource, updateComputedView, pruneComputedView, OutputBindings, setLocale, t, buildSignalDrafts, createOutputConfig,
   buildOutputDialogDraft, editConfiguration, buildComputedDrafts } = await import('data:text/javascript;base64,' + Buffer.from(compiled.outputFiles[0].text).toString('base64'));
 const render = (Component, props) => renderToStaticMarkup(React.createElement(Component, props));
 const noop = () => {};
@@ -47,7 +48,7 @@ const mappingProps = overrides => ({ onSelectPreset: noop, onApplyPreset: noop, 
   onUpdateMapping: noop, onRemoveMapping: noop, onAddMapping: noop, onClearMappings: noop, ...overrides });
 const pipelineProps = overrides => ({ toolbar: React.createElement(Toolbar, { workspace: 'pipeline', online: true }),
   onComputedChange: noop, onMapCalculation: noop, onComputedViewChange: noop, config: createDefaultConfiguration(),
-  onEditOutput: noop, onManageOutputs: noop, onSetCombinedInput: noop, onApplyPlan: noop, online: true, savedComputations: overrides?.config?.computedSignals || [], ...overrides });
+  onSetCombinedInput: noop, onApplyPlan: noop, online: true, savedComputations: overrides?.config?.computedSignals || [], ...overrides });
 
 for (const locale of ['zh-CN', 'en-US']) {
   test('joint draft toolbar exposes separate mapping/computation state and one save scope in ' + locale, () => {
@@ -86,7 +87,7 @@ for (const locale of ['zh-CN', 'en-US']) {
     assert.equal((flow.match(/data-testid="computed-signal-card"/g) || []).length, 1);
     assert.match(flow, /data-testid="computed-signal-value">—<\/output>/);
     assert.doesNotMatch(flow, /class="mapping-row/);
-    assert.doesNotMatch(flow, /data-testid="flow-output-routing"/);
+    assert.doesNotMatch(flow, /class="output-identity"/);
   });
 }
 
@@ -165,70 +166,22 @@ test('axis actions delegate explicit preset, navigation and mapping edits withou
 });
 
 const savedOutput = (id, type, enabled = true) => ({ ...createOutputConfig(type, { outputs: [] }), id, name: id, enabled });
-function routingFixture() {
-  const ready = savedOutput('Ready OSC', 'OscParameter');
-  ready.signal.bindings[0] = { ...ready.signal.bindings[0], name: 'Saved route', source: { sourceMode: 'Computed', oscPath: 'SavedGraph' }, address: '/ci/saved' };
-  const disabled = savedOutput('Disabled OSC', 'OscParameter', false);
-  const unavailable = savedOutput('Unavailable MIDI', 'Midi');
-  const failed = savedOutput('Failed recording', 'Recording');
-  const legacy = { ...savedOutput('Legacy motion', 'TCodeUdp'), signal: { bindings: [] } };
-  return { outputs: [ready, disabled, unavailable, failed, legacy],
-    outputAvailability: new Map([['Midi', { available: false, reason: 'MIDI unavailable in this host' }]]),
-    overview: { outputs: [
-      { id: ready.id, connected: true }, { id: disabled.id, connected: true }, { id: unavailable.id, connected: true },
-      { id: failed.id, connected: false, lastError: '<script>transport failed</script>', signalStatus: {
-        error: 'Recording directory unavailable', status: 'Awaiting valid samples', routes: [{ valid: false, reason: 'Input value expired' }] } },
-      { id: legacy.id, connected: true },
-    ] } };
-}
-
-test('Flow routing renders saved bindings and keeps unavailable, disabled and error states truthful outside disclosures', () => {
+test('each output card describes its saved source and its own availability', () => {
   setLocale('en-US');
-  const fixture = routingFixture();
-  const before = JSON.stringify(fixture.outputs);
-  const html = render(Routing, pipelineProps({ ...fixture, computedDrafts: [calculation('UnsavedGraph')], computedGraphDirty: true }));
-  const article = id => {
-    const result = html.match(new RegExp(`<article[^>]*data-output-id="${id}"[\\s\\S]*?<\\/article>`))?.[0];
-    assert.ok(result, id); return result;
-  };
-  const ready = article('Ready OSC');
-  assert.ok(ready.includes('SavedGraph') && ready.includes('/ci/saved'));
-  assert.ok(!ready.includes('UnsavedGraph'));
-  assert.ok(ready.includes(t('已连接')));
-  assert.ok(article('Disabled OSC').includes(t('已禁用')));
-  assert.ok(!article('Disabled OSC').includes(t('已连接')));
-  const unavailable = article('Unavailable MIDI');
-  assert.ok(unavailable.includes(t('当前不可用')) && unavailable.includes('MIDI unavailable in this host'));
-  assert.ok(!unavailable.includes(t('已连接')));
-  const failed = article('Failed recording');
-  assert.ok(failed.includes('&lt;script&gt;transport failed&lt;/script&gt;'));
-  assert.ok(!failed.includes('<script>transport failed</script>'));
-  for (const message of ['transport failed', 'Recording directory unavailable', 'Input value expired']) {
-    assert.ok(failed.indexOf(message) < failed.indexOf('<details>'), message);
-  }
-  assert.ok(article('Legacy motion').includes(t('使用当前动作目标')));
-  assert.ok(!article('Legacy motion').includes(t('{0} 条独立连接', [0])));
-  assert.doesNotMatch(html, /data-testid="output-binding"|data-testid="add-output"|role="switch"/);
-  assert.equal(JSON.stringify(fixture.outputs), before);
-});
-
-test('Flow route editing delegates only the saved output ID and is unavailable while offline or busy', () => {
-  const fixture = routingFixture(), actions = [];
-  const props = pipelineProps({ ...fixture, onEditOutput: id => actions.push(id), onManageOutputs: () => actions.push('manage') });
-
-  // The route-summary component is pure; inspect its actual button callbacks without mounting a browser.
-  const summary = Routing(props);
-  const edits = elements(summary).filter(element => element.props['data-testid'] === 'edit-output-bindings');
-  assert.equal(edits.length, fixture.outputs.length);
-  assert.deepEqual(actions, []);
-  edits[0].props.onClick(); edits[2].props.onClick();
-  assert.deepEqual(actions, ['Ready OSC', 'Unavailable MIDI']);
-  for (const patch of [{ online: false }, { busy: true }]) {
-    const html = render(Routing, { ...props, ...patch });
-    const buttons = [...html.matchAll(/<button\b[^>]*data-testid="edit-output-bindings"[^>]*>/g)];
-    assert.equal(buttons.length, fixture.outputs.length);
-    assert.ok(buttons.every(button => button[0].includes('disabled=""')));
-  }
+  const output = savedOutput('Ready OSC', 'OscParameter');
+  output.signal.bindings[0] = { ...output.signal.bindings[0], name: 'Saved route', source: { sourceMode: 'Computed', oscPath: 'SavedGraph' }, address: '/ci/saved' };
+  const props = { output, state: { connected: true }, savedComputations: [calculation('SavedGraph')] };
+  const html = render(OutputIdentity, props);
+  assert.ok(html.includes('SavedGraph') && html.includes('/ci/saved') && html.includes('Saved route'));
+  assert.ok(html.includes(t('已连接')));
+  assert.ok(render(OutputIdentity, { ...props, availability: { available: false, reason: 'MIDI unavailable' } }).includes('MIDI unavailable'));
+  const disabled = render(OutputIdentity, { ...props, output: { ...output, enabled: false } });
+  assert.ok(disabled.includes(t('已禁用')));
+  assert.ok(!disabled.includes(t('已连接')));
+  const legacy = render(OutputIdentity, { ...props, output: savedOutput('Legacy motion', 'TCodeUdp') });
+  assert.ok(legacy.includes(t('使用当前动作目标')));
+  assert.doesNotMatch(legacy, /<details/);
+  assert.doesNotMatch(html, /<button/);
 });
 
 function savedConfiguration() {
@@ -369,10 +322,7 @@ test('routing resolves names from the saved graph and keeps disabled outputs dis
   const config = savedConfiguration(); config.computedSignals[0].name = 'Persisted blend';
   const output = config.outputs[0];
   const draftGraph = buildComputedDrafts(config.computedSignals); draftGraph[0].name = 'Unsubmitted renamed graph';
-  const html = render(Routing, pipelineProps({ config, outputs: [output], computedDrafts: draftGraph, computedGraphDirty: true,
-    overview: { outputs: [{ id: output.id, connected: true, signalStatus: { status: 'Connected' } }] } }));
-  const route = html.match(/<article[^>]*data-output-id="bound-output"[\s\S]*?<\/article>/)?.[0];
-  assert.ok(route);
+  const route = render(OutputIdentity, { output, state: { connected: true }, savedComputations: config.computedSignals });
   assert.ok(route.includes(`${t('计算信号')} · Persisted blend (SavedGraph)`));
   assert.ok(!route.includes('Unsubmitted renamed graph'));
   assert.ok(route.includes(t('已禁用')));

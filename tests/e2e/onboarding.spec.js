@@ -67,11 +67,10 @@ async function attachOutcome(info, details) {
 
 async function profilePreset(page) {
   await workspace(page, '轴配置');
-  const presets = page.locator('.axis-profiles-section details').filter({ has: page.locator('summary', { hasText: await text(page, '设备动作预设') }) });
-  if ((await presets.getAttribute('open')) === null) await presets.locator('summary').click();
-  await page.getByTestId('axis-preset-osr-first-run').click();
+  await page.getByRole('button', { name: await text(page, '新增轴配置'), exact: true }).click();
   const dialog = page.getByRole('dialog', { name: await text(page, '轴配置'), exact: true });
-  await expect(dialog).toBeVisible();
+  await dialog.getByRole('combobox', { name: await text(page, '轴配置预设'), exact: true }).selectOption('osr-first-run');
+  await dialog.getByRole('button', { name: await text(page, '应用预设'), exact: true }).click();
   return dialog;
 }
 

@@ -84,16 +84,18 @@ for (const locale of ['zh-CN', 'en-US']) {
       await expect(page.getByTestId('onboarding-apply-input')).toHaveCount(0);
       await page.getByTestId('onboarding-skip').click();
       await page.locator('#workspace-tabs-axes').click();
-      const presetDetails = page.locator('.axis-profiles-section details').filter({ has: page.locator('summary', { hasText: label('设备动作预设') }) });
-      await presetDetails.locator('summary').click();
-      await page.getByTestId('axis-preset-osr-first-run').click();
-      let dialog = page.getByRole('dialog', { name: label('轴配置'), exact: true });
+      const dialog = page.getByRole('dialog', { name: label('轴配置'), exact: true });
+      const loadTemplate = async () => {
+        await page.getByRole('button', { name: label('新增轴配置'), exact: true }).click();
+        await dialog.getByRole('combobox', { name: label('轴配置预设'), exact: true }).selectOption('osr-first-run');
+        await dialog.getByRole('button', { name: label('应用预设'), exact: true }).click();
+      };
+      await loadTemplate();
       await expect(dialog.getByRole('tabpanel').getByRole('spinbutton', { name: label('映射范围') + label('起点'), exact: true })).toHaveValue('400');
       await expect(dialog.getByRole('tabpanel').getByRole('spinbutton', { name: label('映射范围') + label('终点'), exact: true })).toHaveValue('600');
       await dialog.getByRole('button', { name: label('取消'), exact: true }).click();
       expect(await page.evaluate(() => localStorage.getItem('sensa.web.configuration.v1'))).toBe(original);
-      await page.getByTestId('axis-preset-osr-first-run').click();
-      dialog = page.getByRole('dialog', { name: label('轴配置'), exact: true });
+      await loadTemplate();
       const name = 'Browser reviewed OSR ' + locale;
       await dialog.getByRole('textbox', { name: label('配置名称'), exact: true }).fill(name);
       await dialog.getByRole('button', { name: label('保存轴配置'), exact: true }).click();
