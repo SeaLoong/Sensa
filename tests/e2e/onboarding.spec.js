@@ -69,7 +69,7 @@ async function profilePreset(page) {
   await workspace(page, '轴配置');
   await page.getByRole('button', { name: await text(page, '新增轴配置'), exact: true }).click();
   const dialog = page.getByRole('dialog', { name: await text(page, '轴配置'), exact: true });
-  await dialog.getByRole('combobox', { name: await text(page, '轴配置预设'), exact: true }).selectOption('osr-first-run');
+  await dialog.getByRole('combobox', { name: await text(page, '设备动作预设'), exact: true }).selectOption('osr-first-run');
   await dialog.getByRole('button', { name: await text(page, '应用预设'), exact: true }).click();
   return dialog;
 }

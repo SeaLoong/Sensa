@@ -283,7 +283,8 @@ fieldset { min-width: 0; }
 .section__header h2 + p { max-width: 760px; margin-top: 6px; font-size: 13px; line-height: 21px; }
 .section__actions { align-items: end; margin-left: auto; }
 .section__actions .field { min-width: 150px; }
-.section__actions .output-type-field { width: 208px; max-width: 100%; }
+.output-setup-actions { align-items: end; justify-content: flex-start; }
+.output-setup-actions .output-type-field { width: 208px; max-width: 100%; }
 .output-type-field select { width: 100%; min-width: 0; }
 .section__header + .tabs { margin-bottom: 24px; }
 .section:has(> .section__header:only-child) .section__header { margin-bottom: 0; }
@@ -666,6 +667,7 @@ kbd { padding: 1px 6px; border: 1px solid #c6c6c6; border-bottom-width: 2px; bor
   .input-section > .section__header > .section__actions { width: auto; }
   .section__actions .field { flex: 1 1 150px; min-width: 0; }
   .section__header > .field { width: 100%; }
+  .output-setup-actions .output-type-field { flex: 1 1 150px; min-width: 0; }
   .tabs--line { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
   .tabs--line [role="tab"] { padding-inline: 8px; text-align: center; }
   .tabs--line [role="tab"][aria-selected="true"]::after { right: 8px; left: 8px; }

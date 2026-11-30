@@ -2164,27 +2164,21 @@ export default function Workbench({ client: realtime, platform = {}, initialSnap
 
   function renderOutputs() {
     return (
-      <Section
-        title={t('输出')}
-        description={t('配置设备、应用和录制目标，把信号送到所需位置。')}
-        className="outputs-section"
-        actions={
-          <>
-            <SelectField
-              data-testid="output-type"
-              className="output-type-field"
-              label={t('输出类型')}
-              value={outputChoices.value}
-              options={outputChoices.options}
-              onChange={setNewOutputType}
-            />
-            <Button data-testid="add-output" onClick={() => addOutputCard(outputChoices.value)} disabled={!online || Boolean(busyKey) || !outputChoices.canAdd}>
-              {t('添加输出')}
-            </Button>
-            <Button onClick={() => setSimulatorMode('manual')}>{t('3D 模拟输出')}</Button>
-          </>
-        }
-      >
+      <section aria-label={t('输出')} className="section outputs-section">
+        <header className="section__header actions output-setup-actions">
+          <SelectField
+            data-testid="output-type"
+            className="output-type-field"
+            label={t('输出类型')}
+            value={outputChoices.value}
+            options={outputChoices.options}
+            onChange={setNewOutputType}
+          />
+          <Button data-testid="add-output" onClick={() => addOutputCard(outputChoices.value)} disabled={!online || Boolean(busyKey) || !outputChoices.canAdd}>
+            {t('添加输出')}
+          </Button>
+          <Button onClick={() => setSimulatorMode('manual')}>{t('3D 模拟输出')}</Button>
+        </header>
         {outputs.length === 0 ? (
           <div className="empty-state">
             <strong>{t('暂无输出')}</strong>
@@ -2265,7 +2259,7 @@ export default function Workbench({ client: realtime, platform = {}, initialSnap
             })}
           </div>
         )}
-      </Section>
+      </section>
     );
   }
 
@@ -2598,7 +2592,7 @@ export default function Workbench({ client: realtime, platform = {}, initialSnap
   const workspaceIntroduction = {
     control: { title: t('输入'), description: t('选择信号来源，准备好后应用输入方式。'), number: '01' },
     pipeline: { title: t('映射与变换'), description: t('把一个来源送到目标轴。中间可以直接通过，也可以串联多个计算步骤。'), number: '02' },
-    axes: { title: t('轴配置'), description: t('选择设备预设，再校准行程、方向与速度。'), number: '03' },
+    axes: { title: t('轴配置'), description: t('为设备保存行程、方向和速度设置，同一套配置可供多个 TCode 输出使用。'), number: '03' },
     outputs: { title: t('输出'), description: t('连接设备、应用或录制，选择要发送的结果。'), number: '04' },
     settings: { title: t('诊断'), description: t('查看运行日志，排查连接和信号问题。'), number: '05' },
   }[workspace];
@@ -2869,8 +2863,7 @@ export default function Workbench({ client: realtime, platform = {}, initialSnap
             {workspace === 'axes' && (
               <>
                 <Section className="axis-profiles-section"
-                  title={t('轴配置')}
-                  description={t('为设备保存行程、方向和速度设置，同一套配置可供多个 TCode 输出使用。')}
+                  title={t('已保存的轴配置')}
                   actions={
                     <Button onClick={openNewProfileDialog} disabled={!online}>
                       {t('新增轴配置')}
@@ -3202,10 +3195,9 @@ export default function Workbench({ client: realtime, platform = {}, initialSnap
               onChange={(event) => setProfileDialog((previous) => ({ ...previous, name: event.target.value }))}
             />
             <section className="editor-panel axis-template-editor">
-              <h3>{t('设备动作预设')}</h3>
               <div className="actions">
                 <SelectField
-                  label={t('轴配置预设')}
+                  label={t('设备动作预设')}
                   value={profileDialog.presetId || ''}
                   options={[
                     { value: '', label: t('不使用预设') },

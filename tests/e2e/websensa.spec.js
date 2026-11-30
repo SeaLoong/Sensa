@@ -87,7 +87,7 @@ for (const locale of ['zh-CN', 'en-US']) {
       const dialog = page.getByRole('dialog', { name: label('轴配置'), exact: true });
       const loadTemplate = async () => {
         await page.getByRole('button', { name: label('新增轴配置'), exact: true }).click();
-        await dialog.getByRole('combobox', { name: label('轴配置预设'), exact: true }).selectOption('osr-first-run');
+        await dialog.getByRole('combobox', { name: label('设备动作预设'), exact: true }).selectOption('osr-first-run');
         await dialog.getByRole('button', { name: label('应用预设'), exact: true }).click();
       };
       await loadTemplate();

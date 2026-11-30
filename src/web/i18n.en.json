@@ -693,6 +693,7 @@
   "端口": "Port",
   "配置名称": "Profile name",
   "选择模板可填入轴设置，也可以直接在下方调整。": "Apply a template to fill in the axis settings, or adjust the axes below.",
+  "已保存的轴配置": "Saved axis profiles",
   "轴配置预设": "Axis profile preset",
   "不使用预设": "No preset",
   "应用预设": "Apply preset",
