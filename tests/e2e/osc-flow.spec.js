@@ -111,9 +111,6 @@ for (const locale of ['zh-CN', 'en-US']) {
         await expectMappingTab(page, 'computations');
         const editor = page.getByTestId('computed-signals-editor');
         await expect(page.locator('.output-card')).toHaveCount(0);
-        const routing = page.getByTestId('flow-output-routing');
-        await expect(routing).toHaveCount(0);
-        await expect(routing.getByRole('button', { name: await text(page, '启用'), exact: true })).toHaveCount(0);
 
         await editor.getByRole('button', { name: await text(page, '新增计算信号'), exact: true }).click();
         const calculation = editor.getByTestId('computed-signal-card');
@@ -167,15 +164,16 @@ for (const locale of ['zh-CN', 'en-US']) {
           mappingDrafts: initial.config.signals.length + 1, savedComputations: 0, savedPlanExcludesDrafts: true });
 
         await workspace(page, '输出');
-        await page.locator('details.section > summary').click();
-        await expect(routing.locator('[data-output-id]')).toHaveCount(initial.config.outputs.length);
-        const route = routing.locator('[data-output-id="udp"]');
-        await route.getByTestId('edit-output-bindings').click();
+        await expect(page.locator('[data-output-id]')).toHaveCount(initial.config.outputs.length);
+        const route = page.locator('.output-card[data-output-id="udp"]');
+        const configure = route.getByRole('button', { name: await text(page, '配置'), exact: true });
+        await expect(configure).toHaveCount(1);
+        await attachState(page, info, 'output-device-cards', locale, { outputId: 'udp', cards: initial.config.outputs.length });
+        await configure.click();
         const dialog = page.getByRole('dialog', { name: await text(page, '输出设置'), exact: true });
         const bindings = dialog.getByTestId('output-bindings-section');
-        await expect(bindings).toBeVisible();
+        await bindings.locator(':scope > summary').press('Enter');
         await expect(bindings).toHaveJSProperty('open', true);
-        await expect.poll(() => bindings.evaluate(element => element.contains(document.activeElement))).toBe(true);
         await bindings.getByRole('button', { name: await text(page, '新增连接'), exact: true }).click();
         const connection = bindings.getByTestId('output-binding');
         await expect(connection).toHaveCount(1);
@@ -188,7 +186,7 @@ for (const locale of ['zh-CN', 'en-US']) {
         await expect(dialog).toBeHidden();
         await unchanged(page, rig, initial);
 
-        await route.getByTestId('edit-output-bindings').click();
+        await configure.click();
         await expect(dialog.getByTestId('output-binding')).toHaveCount(0);
         await dialog.getByRole('textbox', { name: await text(page, '名称'), exact: true }).fill('Flow UDP ' + locale);
         await dialog.getByRole('button', { name: await text(page, '保存输出'), exact: true }).click();
@@ -215,8 +213,7 @@ for (const locale of ['zh-CN', 'en-US']) {
         await expect(editor.getByTestId('computed-signal-card')).toHaveCount(0);
         await expect(toolbar.getByTestId('restore-signal-drafts')).toBeDisabled();
         await workspace(page, '输出');
-        await page.locator('details.section > summary').click();
-        await expect(routing.locator('[data-output-id="udp"]')).toContainText('Flow UDP ' + locale);
+        await expect(route).toContainText('Flow UDP ' + locale);
         await unchanged(page, rig, outputSaved);
         const proof = { schema: 1, sourceCommit: process.env.SENSA_SOURCE_COMMIT || process.env.GITHUB_SHA,
           runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT, testId: info.testId,

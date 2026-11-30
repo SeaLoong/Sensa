@@ -68,7 +68,7 @@ Give a calculation a recognizable name, such as Contact intensity. Save it with 
 3. Enter the target parameter and input/output ranges, then **Save output**.
 4. Enable the output card on the Outputs page and confirm its connection. Apply the input mode, then enable input.
 
-For an existing output, **Outputs → Output connections → Edit output bindings** opens the same settings dialog at its binding form. **Manage outputs** takes you to the full device cards on the Outputs page. Bindings that use computations read saved results; **Save output** applies them separately and preserves unfinished calculation/mapping drafts.
+On **Outputs**, choose **Configure** on the device card you want to edit. For TCode devices, expand the independent signal bindings section in the dialog. Bindings that use computations read saved results; **Save output** applies them separately and preserves unfinished calculation/mapping drafts.
 
 | Output type | Connection and destination | Suitable content |
 | --- | --- | --- |

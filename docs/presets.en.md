@@ -2,7 +2,7 @@
 
 [简体中文](presets.md) | **English**
 
-Configuration templates live in the preset selector under **Mapping & transforms → Axis mapping**, in **Computed signal → Common transforms**, and in **Axis profiles → Device motion presets**. There is no separate combined preset dialog. Mappings and calculations load editable drafts and require an explicit save. Review travel, direction and speed in the axis editor, save, then select the profile on a TCode output. Loading a template does not enable input.
+Configuration templates live in the preset selector under **Mapping & transforms → Axis mapping**, in **Computed signal → Common transforms**, and in **Axis profiles → Add axis profile → Device motion preset**. There is no separate combined preset dialog. Mappings and calculations load editable drafts and require an explicit save. Review travel, direction and speed in the axis editor, save, then select the profile on a TCode output. Loading a template does not enable input.
 
 ## Built-in mapping templates
 
@@ -115,7 +115,7 @@ Sources and settings remain editable. Each load creates an independent calculati
 
 ## Device axis profiles
 
-Expand **Device motion presets** on **Axis profiles**, choose a template, then review and save it in the axis editor. Saving does not bind or enable an output automatically.
+On **Axis profiles**, add a profile or edit an existing one. In the editor, select a template, choose **Apply preset**, then review each axis and save. Saving does not bind or enable an output automatically.
 
 | Preset | Axes or limits |
 | --- | --- |

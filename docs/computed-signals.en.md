@@ -36,7 +36,7 @@ Each computed signal has a stable identifier and a readable name. Other computat
 4. If you came from a mapping row, choose **Return to current mapping** and check that row’s target and range. Use **Map to an axis** only to create a new mapping. Once saved, all mappings and output bindings referencing the calculation use the edited result.
 5. Choose **Save changes** to save the calculation graph and axis mappings together. **Restore changes** discards the unsaved edits on both tabs. Live previews use the saved setup.
 
-To use a result in an output binding, save the calculation first. In **Outputs → Output connections**, choose **Edit output bindings**, select the saved calculation and click **Save output**. Output bindings save separately and preserve unfinished calculation/mapping drafts. Check readings and ranges before enabling input.
+To use a result in an output binding, save the calculation first. On **Outputs**, choose **Configure** on the target device card. Select the saved calculation in the binding form and click **Save output**. Output bindings save separately and preserve unfinished calculation/mapping drafts. Check readings and ranges before enabling input.
 
 Saving configuration disables input. Computations containing tracking metrics retain experimental spatial-input permission and the selected route's validity conditions. A constant-only computation needs a consuming mapping or binding and enabled input before it can drive an output.
 

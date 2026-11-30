@@ -224,6 +224,13 @@ for (const locale of ['zh-CN', 'en-US']) {
           await binding(page, osc.dialog, 1, { name: 'Blended integer', sourceMode: 'Computed', path: 'Signal1', address: '/ci/blend', type: 'Int', max: 100, stop: 7 });
           await binding(page, osc.dialog, 2, { name: 'Latched boolean', sourceMode: 'Computed', path: 'Signal2', address: '/ci/contact', type: 'Bool' });
           await saveOutput(page, rig, osc.id);
+          const savedRoutes = outputCard(page, osc.id).locator('.saved-output-bindings');
+          await savedRoutes.locator('summary').press('Enter');
+          await expect(savedRoutes.getByRole('listitem')).toHaveCount(3);
+          await expect(savedRoutes.getByRole('listitem').nth(1)).toContainText('Signal1');
+          await expect(savedRoutes.getByRole('listitem').nth(1)).toContainText('/ci/blend');
+          await expect(page.locator('.output-card').filter({ hasText: '/ci/blend' })).toHaveCount(1);
+          await savedRoutes.locator('summary').press('Enter');
           expect((await config(page, rig)).outputs.find(output => output.id === osc.id)).toMatchObject({
             host: '127.0.0.1', port: receiver.port, signal: { vrChat: false, bindings: [
               { valueType: 'Float', stopValue: .125 }, { valueType: 'Int', outputMax: 100, stopValue: 7 }, { valueType: 'Bool', stopValue: 0 }] },

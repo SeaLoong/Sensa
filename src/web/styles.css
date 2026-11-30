@@ -283,7 +283,8 @@ fieldset { min-width: 0; }
 .section__header h2 + p { max-width: 760px; margin-top: 6px; font-size: 13px; line-height: 21px; }
 .section__actions { align-items: end; margin-left: auto; }
 .section__actions .field { min-width: 150px; }
-.section__actions .output-type-field { width: 208px; max-width: 100%; }
+.output-setup-actions { align-items: end; justify-content: flex-start; }
+.output-setup-actions .output-type-field { width: 208px; max-width: 100%; }
 .output-type-field select { width: 100%; min-width: 0; }
 .section__header + .tabs { margin-bottom: 24px; }
 .section:has(> .section__header:only-child) .section__header { margin-bottom: 0; }
@@ -360,10 +361,8 @@ details > .stack, details > .actions, details > .manual-grid, details > .form-gr
 .disclosure__actions { justify-content: flex-end; }
 .manual-more-axes { margin-top: 16px; border-top: 1px solid var(--border); }
 .manual-extra-axes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 24px; min-width: 0; }
-.output-list { display: flex; flex-direction: column; gap: 0; }
-.output-card { display: grid; grid-template-columns: minmax(170px, 1fr) minmax(240px, 1.4fr) var(--output-actions-width); align-items: start; gap: 16px 24px; min-width: 0; padding: 24px 0; border-top: 1px solid var(--border); }
-.output-card:first-child { padding-top: 0; border-top: 0; }
-.output-card:last-child { padding-bottom: 0; }
+.output-list { display: grid; gap: 16px; }
+.output-card { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(210px, 1.4fr) var(--output-actions-width); align-items: start; gap: 16px 20px; min-width: 0; padding: clamp(12px, 2vw, 20px); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .output-identity { min-width: 0; }
 .output-identity .section__header { align-items: baseline; gap: 8px; margin-bottom: 4px; }
 .output-identity .section__header > div { min-width: 0; }
@@ -529,11 +528,8 @@ tbody tr:hover { background: #f3f3f3; }
 .editor-panel .editor-group { border-bottom: 0; padding-bottom: 0; }
 .editor-panel .field input, .editor-panel .field select { background-color: var(--surface); }
 .editor-panel > .form-grid + .caption { margin-top: 10px; margin-bottom: 0; }
-.profile-identity { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, .8fr); gap: 16px 24px; align-items: end; }
-.profile-identity > details { min-width: 0; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--muted-surface); }
-.profile-identity > details > summary { min-height: var(--control-height); padding-block: 6px; }
-.profile-identity > details[open] { align-self: stretch; }
-.profile-identity:has(> details[open]) { align-items: start; }
+.axis-template-editor .actions { align-items: flex-end; }
+.axis-template-editor > .caption { margin: 8px 0 0; }
 .output-editor__connection { display: grid; gap: 16px; }
 .output-editor__device-settings { margin-top: 4px; padding-top: 16px; border-top: 1px solid var(--border); }
 .output-editor__device-settings > h4 { margin: 0 0 12px; font-size: 14px; line-height: 22px; }
@@ -671,6 +667,7 @@ kbd { padding: 1px 6px; border: 1px solid #c6c6c6; border-bottom-width: 2px; bor
   .input-section > .section__header > .section__actions { width: auto; }
   .section__actions .field { flex: 1 1 150px; min-width: 0; }
   .section__header > .field { width: 100%; }
+  .output-setup-actions .output-type-field { flex: 1 1 150px; min-width: 0; }
   .tabs--line { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
   .tabs--line [role="tab"] { padding-inline: 8px; text-align: center; }
   .tabs--line [role="tab"][aria-selected="true"]::after { right: 8px; left: 8px; }
@@ -678,7 +675,6 @@ kbd { padding: 1px 6px; border: 1px solid #c6c6c6; border-bottom-width: 2px; bor
   .tabs--segmented [role="tab"] { flex: 1 1 auto; min-width: 0; padding-inline: 12px; }
   .manual-primary, .manual-grid, .manual-extra-axes, .form-grid { grid-template-columns: minmax(0, 1fr); }
   .form-grid--endpoint, .form-grid--rate { grid-template-columns: minmax(0, 1fr) 96px; gap: 12px; }
-  .profile-identity { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .editor-panel { padding: 14px; }
   .mapping-row__main { grid-template-columns: minmax(0, 1fr) max-content max-content; gap: 8px; }
   .mapping-row__main > .field:first-child { grid-column: 1 / -1; }
@@ -734,17 +730,13 @@ kbd { padding: 1px 6px; border: 1px solid #c6c6c6; border-bottom-width: 2px; bor
 /* Flow owns calculations; output rows link to the shared connection editor. */
 .signal-pipeline-workspace > .signal-draft-toolbar { margin-bottom: 24px; }
 .signal-pipeline-workspace > .computed-signals { padding-block: 0 24px; border: 0; }
-.flow-output-routing { gap: 12px; padding-top: 20px; border-top: 1px solid var(--border); }
-.flow-output-routing__list { min-width: 0; }
-.flow-output-route { gap: 8px; padding-block: 16px; border-top: 1px solid var(--border); }
-.flow-output-route__heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
-.flow-output-route__heading > strong { min-width: 0; overflow-wrap: anywhere; }
-.flow-output-route__meta { display: flex; flex-wrap: wrap; gap: 4px 16px; min-width: 0; }
-.flow-output-route__meta > span { min-width: 0; overflow-wrap: anywhere; }
-.flow-output-route__bindings { display: grid; gap: 8px; margin: 0; padding: 4px 0 12px 20px; }
-.flow-output-route__bindings li, .flow-output-route__bindings code { white-space: normal; overflow-wrap: anywhere; }
-.flow-output-route__bindings strong { margin-right: 8px; }
-.flow-output-route__actions { justify-content: flex-end; }
+.saved-output-bindings { margin-top: 8px; }
+.saved-output-bindings__list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.saved-output-bindings__list li { display: grid; overflow-wrap: anywhere; }
+.saved-output-bindings__list span { color: var(--muted); font-size: var(--type-label); }
+.output-card details[open] > :not(summary) { border-inline-start: 2px solid var(--border); padding-inline-start: 12px; }
+.output-binding-editor[open] > summary { margin-bottom: 16px; }
+
 .signal-pipeline-workspace > .signal-plan-panel { margin-top: 8px; border-top: 1px solid var(--border); }
 /* Reusable signal routes, with controls mounted only while their card is open. */
 .signal-output-settings, .signal-binding, .signal-binding__body, .signal-plan-panel, .recording-replay, .output-telemetry { min-width: 0; }
@@ -770,7 +762,6 @@ kbd { padding: 1px 6px; border: 1px solid #c6c6c6; border-bottom-width: 2px; bor
 @media (max-width: 640px) {
   .workspace-nav .tabs--line { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .signal-draft-toolbar__actions { width: 100%; margin-left: 0; }
-  .flow-output-route__actions { justify-content: flex-start; }
   .signal-binding__body { padding: 4px 12px 12px; }
 }
 

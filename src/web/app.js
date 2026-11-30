@@ -10,14 +10,12 @@ import {
   OSC_HUB_MODE_OPTIONS,
   OUTPUT_SLOPE_MODE_OPTIONS,
   OUTPUT_TYPES,
-  OUTPUT_TYPE_BY_VALUE,
   SPEED_UNIT_BASE_OPTIONS,
   buildAxisProfileAxisRows,
   buildNewProfileDialogDraft,
   buildOscDraftFromConfig,
   buildOscHubTargetConflictLookup,
   buildOutputDialogDraft,
-  buildOutputSummary,
   buildPresetDialogDraft,
   buildProfileDialogDraft,
   buildSignalDrafts,
@@ -111,7 +109,8 @@ import { controlReadiness, outputRoutingScope } from './control-workflow.js';
 import OscParameterReference from './OscParameterReference.jsx';
 import OutputBindings, { OutputSignalStatus, RecordingReplayControls } from './OutputBindings.jsx';
 import AxisMappingsPanel from './AxisMappingsPanel.jsx';
-import SignalPipelineWorkspace, { OutputRoutingSummary } from './SignalPipelineWorkspace.jsx';
+import SignalPipelineWorkspace from './SignalPipelineWorkspace.jsx';
+import OutputIdentity from './OutputIdentity.jsx';
 import SignalPlanPanel from './SignalPlanPanel.jsx';
 import SignalDraftToolbar from './SignalDraftToolbar.jsx';
 import { pruneComputedView } from './ComputedSignalsPanel.jsx';
@@ -1145,6 +1144,7 @@ export default function Workbench({ client: realtime, platform = {}, initialSnap
       if (!previous) return previous;
       return {
         ...previous,
+        name: previous.isNew && previous.name === t('轴配置 {0}', [getAxisProfiles(config).length + 1]) ? preset.name : previous.name,
         presetId,
         profile: cloneMotionProfile(createAxisProfilePresetMotion(presetId), false),
       };
@@ -1591,7 +1591,7 @@ export default function Workbench({ client: realtime, platform = {}, initialSnap
     }).catch((error) => notify(error.message || t('移除输出失败'), 'error'));
   }
 
-  async function openOutputDialog(type, { focusBindings = false } = {}) {
+  async function openOutputDialog(type) {
     clearErrorNotification();
     if (!config) return;
     const output = getOutputConfig(config, type);
@@ -1602,7 +1602,7 @@ export default function Workbench({ client: realtime, platform = {}, initialSnap
       availableSerialPorts = (await refreshSerialPorts().catch(() => serialPorts)) || serialPorts;
     }
     if (output.type === 'Midi') await refreshMidiPorts().catch(error => notify(error.message, 'error'));
-    setDialog({ outputId: type, draft: buildOutputDialogDraft(type, config, availableSerialPorts), focusBindings });
+    setDialog({ outputId: type, draft: buildOutputDialogDraft(type, config, availableSerialPorts) });
   }
 
   async function saveOutputDialog() {
@@ -1885,15 +1885,6 @@ export default function Workbench({ client: realtime, platform = {}, initialSnap
     notify(t('已载入计算草稿，检查来源后保存。'), 'info');
   }
 
-  function openAxisPreset(presetId) {
-    if (!config) return;
-    const preset = AXIS_PROFILE_PRESETS().find(item => item.id === presetId);
-    if (!preset) return;
-    clearErrorNotification();
-    setProfileDialog({ ...buildNewProfileDialogDraft(config), name: preset.name, presetId,
-      profile: cloneMotionProfile(createAxisProfilePresetMotion(presetId), false) });
-  }
-
   function navigateWorkflow(destination) {
     setHelpOpen(false);
     if (['manual', 'script', 'osc', 'combined'].includes(destination)) {
@@ -1946,22 +1937,6 @@ export default function Workbench({ client: realtime, platform = {}, initialSnap
     (region.classList.contains('recording-panel') ? region : region.closest('.input-section') || region).scrollIntoView({ block: 'start', behavior: 'instant' });
     setNavigationTarget(null);
   }, [navigationTarget, workspace, mappingTab, selectedInputTab, oscWorkspaceTab, helpOpen, onboarding.status, onboarding.step]);
-
-  useEffect(() => {
-    if (!dialog?.focusBindings) return;
-    const frame = window.requestAnimationFrame(() => {
-      const region = document.querySelector('dialog[open] [data-testid="output-bindings-section"]');
-      if (!region) return;
-      if (region.tagName === 'DETAILS') region.open = true;
-      const binding = region.querySelector('[data-testid="output-binding"]');
-      if (binding) binding.open = true;
-      const target = binding?.querySelector('input:not(:disabled), select:not(:disabled), button:not(:disabled)')
-        || [...region.querySelectorAll('button:not(:disabled)')].at(-1) || region;
-      target.focus({ preventScroll: true });
-      region.scrollIntoView({ block: 'start', behavior: 'instant' });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [dialog?.outputId, dialog?.focusBindings]);
 
   function renderScriptPlayer() {
     return (
@@ -2189,27 +2164,21 @@ export default function Workbench({ client: realtime, platform = {}, initialSnap
 
   function renderOutputs() {
     return (
-      <Section
-        title={t('输出')}
-        description={t('配置设备、应用和录制目标，把信号送到所需位置。')}
-        className="outputs-section"
-        actions={
-          <>
-            <SelectField
-              data-testid="output-type"
-              className="output-type-field"
-              label={t('输出类型')}
-              value={outputChoices.value}
-              options={outputChoices.options}
-              onChange={setNewOutputType}
-            />
-            <Button data-testid="add-output" onClick={() => addOutputCard(outputChoices.value)} disabled={!online || Boolean(busyKey) || !outputChoices.canAdd}>
-              {t('添加输出')}
-            </Button>
-            <Button onClick={() => setSimulatorMode('manual')}>{t('3D 模拟输出')}</Button>
-          </>
-        }
-      >
+      <section aria-label={t('输出')} className="section outputs-section">
+        <header className="section__header actions output-setup-actions">
+          <SelectField
+            data-testid="output-type"
+            className="output-type-field"
+            label={t('输出类型')}
+            value={outputChoices.value}
+            options={outputChoices.options}
+            onChange={setNewOutputType}
+          />
+          <Button data-testid="add-output" onClick={() => addOutputCard(outputChoices.value)} disabled={!online || Boolean(busyKey) || !outputChoices.canAdd}>
+            {t('添加输出')}
+          </Button>
+          <Button onClick={() => setSimulatorMode('manual')}>{t('3D 模拟输出')}</Button>
+        </header>
         {outputs.length === 0 ? (
           <div className="empty-state">
             <strong>{t('暂无输出')}</strong>
@@ -2221,26 +2190,12 @@ export default function Workbench({ client: realtime, platform = {}, initialSnap
               const state = getOutputOverview(overview, output.id) || {};
               const availability = outputChoices.states.get(output.type);
               const unavailable = availability?.available === false;
-              const type = OUTPUT_TYPE_BY_VALUE()[output.type] || { label: output.type };
               const profile = isTCodeOutputType(output.type)
                 ? getAxisProfile(config, output.motionProfileId) || getDefaultAxisProfile(config)
                 : null;
               return (
                 <article key={output.id} className="output-card" aria-label={output.name} data-output-id={output.id} data-output-type={output.type}>
-                  <div className="output-identity">
-                    <header className="section__header">
-                      <h3>{output.name}</h3>
-                      <Badge tone={unavailable ? 'warning' : !output.enabled ? 'default' : state.connected ? 'success' : 'warning'}>
-                        {unavailable ? t('当前不可用') : !output.enabled ? t('已禁用') : state.connected ? t('已连接') : t('未连接')}
-                      </Badge>
-                    </header>
-                    <p className="mono caption wrap" data-testid={output.type === 'TCodeSerial' ? 'serial-target' : undefined}>{buildOutputSummary(output)}</p>
-                    <p className="caption muted">
-                      {type.label}
-                      {profile ? ` · ${profile.name}` : ''}
-                    </p>
-                    {unavailable && <p className="caption muted" data-testid="output-unavailable-reason">{availability.reason}</p>}
-                  </div>
+                  <OutputIdentity output={output} state={state} availability={availability} profile={profile} savedComputations={config?.computedSignals} />
                   <div className="output-telemetry stack">
                     {isSignalOutputType(output.type) ? <OutputSignalStatus status={state.signalStatus} onLoadScript={loadRecordedScript} busy={!online || Boolean(busyKey)} /> : <OutputPositionPanel state={state} />}
                     {!isSignalOutputType(output.type) && state.signalStatus && <OutputSignalStatus status={state.signalStatus} />}
@@ -2252,7 +2207,7 @@ export default function Workbench({ client: realtime, platform = {}, initialSnap
                     >
                       {output.enabled ? t('禁用') : t('启用')}
                     </Button>
-                    <Button disabled={!online} onClick={() => openOutputDialog(output.id)}>
+                    <Button disabled={!online || Boolean(busyKey)} onClick={() => openOutputDialog(output.id)}>
                       {t('配置')}
                     </Button>
                     <Button
@@ -2304,7 +2259,7 @@ export default function Workbench({ client: realtime, platform = {}, initialSnap
             })}
           </div>
         )}
-      </Section>
+      </section>
     );
   }
 
@@ -2637,7 +2592,7 @@ export default function Workbench({ client: realtime, platform = {}, initialSnap
   const workspaceIntroduction = {
     control: { title: t('输入'), description: t('选择信号来源，准备好后应用输入方式。'), number: '01' },
     pipeline: { title: t('映射与变换'), description: t('把一个来源送到目标轴。中间可以直接通过，也可以串联多个计算步骤。'), number: '02' },
-    axes: { title: t('轴配置'), description: t('选择设备预设，再校准行程、方向与速度。'), number: '03' },
+    axes: { title: t('轴配置'), description: t('为设备保存行程、方向和速度设置，同一套配置可供多个 TCode 输出使用。'), number: '03' },
     outputs: { title: t('输出'), description: t('连接设备、应用或录制，选择要发送的结果。'), number: '04' },
     settings: { title: t('诊断'), description: t('查看运行日志，排查连接和信号问题。'), number: '05' },
   }[workspace];
@@ -2903,30 +2858,18 @@ export default function Workbench({ client: realtime, platform = {}, initialSnap
               <SignalPlanPanel config={config} onApply={applySignalPlan} disabled={!online || Boolean(busyKey)} emergencyAction={emergencyAction} />
             </section>}
             {workspace === 'outputs' && <>{renderOutputs()}
-              <details className="section"><summary>{t('输出连接')}</summary>
-                <OutputRoutingSummary outputs={outputs} overview={overview} savedComputations={config?.computedSignals || []}
-                  outputAvailability={outputChoices.states} online={online} busy={Boolean(busyKey)}
-                  onEditOutput={id => openOutputDialog(id, { focusBindings: true })} onManageOutputs={() => navigateWorkflow('outputs')} />
-              </details>
               {renderRecording()}
             </>}
             {workspace === 'axes' && (
               <>
                 <Section className="axis-profiles-section"
-                  title={t('轴配置')}
-                  description={t('为设备保存行程、方向和速度设置，同一套配置可供多个 TCode 输出使用。')}
+                  title={t('已保存的轴配置')}
                   actions={
                     <Button onClick={openNewProfileDialog} disabled={!online}>
                       {t('新增轴配置')}
                     </Button>
                   }
                 >
-                  <Disclosure title={t('设备动作预设')}>
-                    <div className="preset-cards">{AXIS_PROFILE_PRESETS().map(preset => <Button key={preset.id} className="preset-card"
-                      data-testid={`axis-preset-${preset.id}`} disabled={!online} onClick={() => openAxisPreset(preset.id)}>
-                      <strong>{preset.name}</strong><span className="caption">{preset.description}</span>
-                    </Button>)}</div>
-                  </Disclosure>
                   <div className="profile-list">
                     {axisProfiles.map((profile) => (
                       <article key={profile.id} className="profile-row">
@@ -3128,12 +3071,6 @@ export default function Workbench({ client: realtime, platform = {}, initialSnap
                     {t('刷新串口')}
                   </Button>
                 </div>
-                <TCodeDeviceInfoCard
-                  deviceInfo={outputDialogOverview?.tcodeDeviceInfo}
-                  connected={Boolean(outputDialogOverview?.connected)}
-                  onRefresh={() => refreshTCodeDeviceInfo(dialog.outputId)}
-                  busy={busyKey === `tcode-device-refresh-${dialog.outputId}`}
-                />
               </>
             )}
             {['TCodeUdp', 'TCodeTcp'].includes(dialog.draft.type) && (
@@ -3219,7 +3156,7 @@ export default function Workbench({ client: realtime, platform = {}, initialSnap
               <p className="caption muted">{t('选择计算来源时使用已保存结果，输出连接单独保存。')}</p>
               <OutputBindings output={dialog.draft} signals={config?.computedSignals || []} pathOptions={oscPathSuggestions}
                 status={outputDialogOverview?.signalStatus} onChange={updateOutput} midiPorts={midiPorts} onRefreshMidi={() => refreshMidiPorts().catch(error => notify(error.message, 'error'))} busy={!online || Boolean(busyKey)} />
-            </div> : <details data-testid="output-bindings-section" tabIndex={-1} aria-label={t('输出连接')}>
+            </div> : <details className="editor-panel output-binding-editor" data-testid="output-bindings-section" tabIndex={-1} aria-label={t('输出连接')}>
               <summary>{t('独立信号连接')}</summary>
               <p className="caption muted">{t('选择计算来源时使用已保存结果，输出连接单独保存。')}</p>
               <OutputBindings output={dialog.draft} signals={config?.computedSignals || []} pathOptions={oscPathSuggestions}
@@ -3252,16 +3189,15 @@ export default function Workbench({ client: realtime, platform = {}, initialSnap
       >
         {profileDialog && (
           <div className="stack">
-            <div className="profile-identity"><Field
+            <Field
               label={t('配置名称')}
               value={profileDialog.name || ''}
               onChange={(event) => setProfileDialog((previous) => ({ ...previous, name: event.target.value }))}
             />
-            <details>
-              <summary>{t('应用轴预设')}</summary>
+            <section className="editor-panel axis-template-editor">
               <div className="actions">
                 <SelectField
-                  label={t('轴配置预设')}
+                  label={t('设备动作预设')}
                   value={profileDialog.presetId || ''}
                   options={[
                     { value: '', label: t('不使用预设') },
@@ -3276,7 +3212,8 @@ export default function Workbench({ client: realtime, platform = {}, initialSnap
                   {t('应用预设')}
                 </Button>
               </div>
-            </details></div>
+              <p className="caption muted">{AXIS_PROFILE_PRESETS().find(preset => preset.id === profileDialog.presetId)?.description || t('选择模板可填入轴设置，也可以直接在下方调整。')}</p>
+            </section>
             <AxisProfileEditor value={profileDialog.profile} onChange={updateProfileAxis} />
           </div>
         )}
