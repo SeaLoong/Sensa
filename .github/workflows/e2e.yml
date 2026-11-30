@@ -14,12 +14,12 @@ jobs:
     env:
       CI: 'true'
       E2E_UPDATE_SNAPSHOTS: 'true'
-      SENSA_SOURCE_COMMIT: 49da673c83fc42a89cf253bdb6d8627d24372995
+      SENSA_SOURCE_COMMIT: e4224b853cd1aa84c45741805f57990b39153a0a
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 49da673c83fc42a89cf253bdb6d8627d24372995
+          ref: e4224b853cd1aa84c45741805f57990b39153a0a
           persist-credentials: false
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
@@ -34,14 +34,15 @@ jobs:
       - name: Build app
         run: npm run build:node -- --bundle-only
       - name: Inspect output and axis profile workflows
-        run: npm run e2e:ci -- --project=${{ matrix.viewport }} flows.spec.js i18n.spec.js osc-flow.spec.js onboarding.spec.js:432
+        run: npm run e2e:ci -- --project=${{ matrix.viewport }} flows.spec.js:232 osc-flow.spec.js onboarding.spec.js:432 workspace-tour.spec.js
       - name: Upload review images
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: layout-${{ matrix.viewport }}
           path: |
-            tests/e2e/__screenshots__/${{ matrix.viewport }}/*.png
+            tests/e2e/__screenshots__/${{ matrix.viewport }}/settings-page.png
+            tests/e2e/__screenshots__/${{ matrix.viewport }}/profile-settings.png
             artifacts/e2e/results/**/output-device-cards.png
             artifacts/e2e/results/**/scene-profile-review.png
             artifacts/e2e/results/**/test-failed-*.png
