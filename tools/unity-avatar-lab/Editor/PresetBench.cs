@@ -23,6 +23,9 @@ namespace SensaAvatarLab
         const string Step = "Sensa/Lab/RootStep";
         const string Partner = "Sensa/Lab/PartnerProbe";
         const string PartnerName = "Partner probe";
+        const string DepthGauge = "Depth gauge";
+        const float GaugeHalfWidth = .06f;
+        static Vector3 PointerPosition(float depth) => new Vector3(Mathf.Lerp(-GaugeHalfWidth, GaugeHalfWidth, depth), -.009f, .006f);
         const string Reports = "SenderType,SenderLocalPosition,SenderVelocity,PointSeparation,ProximitySpeed";
         static readonly string[] ContactFields = { "MyContact", "MyContact_SenderType", "MyContact_SenderLocalPositionX",
             "MyContact_SenderLocalPositionY", "MyContact_SenderLocalPositionZ", "MyContact_SenderVelocityX",
@@ -70,7 +73,13 @@ namespace SensaAvatarLab
             {
                 var existing = EditorSceneManager.OpenScene(Scene);
                 var descriptor = existing.GetRootGameObjects().Single(g => g.GetComponent<VRCAvatarDescriptor>() != null);
-                if (AddPartnerProbe(descriptor)) { AssetDatabase.SaveAssets(); EditorSceneManager.SaveScene(existing); }
+                bool addedProbe = AddPartnerProbe(descriptor);
+                bool addedGauge = AddDepthGauge(descriptor);
+                if (addedProbe || addedGauge)
+                {
+                    AssetDatabase.SaveAssets();
+                    if (!EditorSceneManager.SaveScene(existing)) throw new IOException("Could not save " + Scene);
+                }
                 return;
             }
             var advanced = typeof(VRCContactReceiver).GetField("advancedParameters");
@@ -176,9 +185,54 @@ namespace SensaAvatarLab
             merge.pathMode = MergeAnimatorPathMode.Absolute;
             bench.gameObject.AddComponent<ModularAvatarMenuInstaller>().menuToAppend = installer;
             AddPartnerProbe(avatar);
+            AddDepthGauge(avatar);
             foreach (var asset in new UnityEngine.Object[] { fx, installer, controls, steps }) EditorUtility.SetDirty(asset);
             AssetDatabase.SaveAssets();
             if (!EditorSceneManager.SaveScene(scene, Scene)) throw new IOException("Could not save " + Scene);
+        }
+
+        static bool AddDepthGauge(GameObject avatar)
+        {
+            var bench = avatar.transform.Find("Preset bench");
+            var gauge = bench.Find(DepthGauge);
+            bool added = gauge == null;
+            if (added)
+            {
+                gauge = Node(bench, DepthGauge, new Vector3(0, 1.12f, .36f));
+                Visual(gauge, "Scale", PrimitiveType.Cube, Vector3.zero, new Vector3(2 * GaugeHalfWidth, .004f, .004f));
+                for (int i = 0; i < 5; i++)
+                {
+                    float x = Mathf.Lerp(-GaugeHalfWidth, GaugeHalfWidth, i / 4f);
+                    float height = i == 4 ? .020f : i % 2 == 0 ? .014f : .008f;
+                    Visual(gauge, "Tick " + i, PrimitiveType.Cube, new Vector3(x, height / 2, 0), new Vector3(.004f, height, .004f));
+                }
+                Visual(gauge, "Pointer", PrimitiveType.Sphere, PointerPosition(0), Vector3.one * .015f);
+            }
+            var fx = AssetDatabase.LoadAssetAtPath<AnimatorController>(Folder + "/Bench.controller");
+            if (fx.layers.Any(l => l.name == DepthGauge)) return added;
+            fx.AddLayer(DepthGauge);
+            var layers = fx.layers;
+            var layer = layers[layers.Length - 1];
+            layer.defaultWeight = 1;
+            fx.layers = layers;
+            var tree = new BlendTree { name = DepthGauge, blendType = BlendTreeType.Simple1D, blendParameter = "Depth", useAutomaticThresholds = false };
+            AssetDatabase.AddObjectToAsset(tree, fx);
+            string path = AnimationUtility.CalculateTransformPath(gauge.Find("Pointer"), avatar.transform);
+            for (int i = 0; i <= 1; i++)
+            {
+                var clip = new AnimationClip { name = "Depth " + (100 * i) + "%" };
+                var position = PointerPosition(i);
+                for (int axis = 0; axis < 3; axis++)
+                    clip.SetCurve(path, typeof(Transform), "localPosition." + "xyz"[axis], AnimationCurve.Constant(0, 1, position[axis]));
+                AssetDatabase.AddObjectToAsset(clip, fx);
+                tree.AddChild(clip, i);
+            }
+            var state = layer.stateMachine.AddState(DepthGauge);
+            state.motion = tree;
+            state.writeDefaultValues = false;
+            layer.stateMachine.defaultState = state;
+            EditorUtility.SetDirty(fx);
+            return true;
         }
 
         static bool AddPartnerProbe(GameObject avatar)
@@ -281,7 +335,7 @@ namespace SensaAvatarLab
             finally { UnityEngine.Object.DestroyImmediate(helper); }
         }
 
-        static void CheckPartnerToggle(GameObject avatar, RuntimeAnimatorController fx)
+        static void CheckSharedControls(GameObject avatar, RuntimeAnimatorController fx, bool isLocal)
         {
             var clone = UnityEngine.Object.Instantiate(avatar);
             try
@@ -292,13 +346,28 @@ namespace SensaAvatarLab
                 animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                 animator.Rebind();
                 var probe = animator.GetBoneTransform(HumanBodyBones.RightHand).Find(PartnerName);
-                // A shared Bool must drive the compiled FX on an observer as well as on the wearer.
-                if (animator.parameters.Any(p => p.name == "IsLocal")) animator.SetBool("IsLocal", false);
-                foreach (bool enabled in new[] { false, true, false })
+                var rootTarget = clone.transform.Find("Preset bench/Root target");
+                if (rootTarget == null) throw new InvalidOperationException("Built avatar is missing the shared root target.");
+                var pointer = clone.transform.Find("Preset bench/" + DepthGauge + "/Pointer");
+                if (pointer == null) throw new InvalidOperationException("Built avatar is missing the depth pointer.");
+                if (animator.parameters.Any(p => p.name == "IsLocal")) animator.SetBool("IsLocal", isLocal);
+                // Start at a nonzero value as a joining observer would, then check both directions and endpoints.
+                float[] depths = { .75f, 0, .25f, .5f, 1, .75f, .25f, 0 };
+                for (int i = 0; i < depths.Length; i++)
                 {
+                    bool enabled = i % 2 == 0;
+                    int step = i % Steps.Length;
+                    animator.SetInteger(Step, step);
+                    animator.SetFloat("Depth", depths[i]);
                     animator.SetBool(Partner, enabled);
                     animator.Update(.1f);
                     animator.Update(.1f);
+                    animator.Update(.65f); // Allow the 0.6 s root-step transition to finish.
+                    if (Vector3.Distance(rootTarget.localPosition, Vector3.up + .10f * Steps[step]) > .001f)
+                        throw new InvalidOperationException($"Built root step {StepNames[step]} at {rootTarget.localPosition} (IsLocal={isLocal}).");
+                    var expected = PointerPosition(depths[i]);
+                    if (Vector3.Distance(pointer.localPosition, expected) > .001f || !pointer.gameObject.activeInHierarchy)
+                        throw new InvalidOperationException($"Built Depth gauge at {depths[i]}: expected {expected}, got {pointer.localPosition} (IsLocal={isLocal}).");
                     if (probe.gameObject.activeInHierarchy != enabled ||
                         probe.GetComponentsInChildren<VRCContactSender>(true).Count(s => s.isActiveAndEnabled) != (enabled ? 4 : 0))
                         throw new InvalidOperationException("Built FX did not switch the partner probe and its senders together.");
@@ -311,7 +380,7 @@ namespace SensaAvatarLab
         {
             public int verifiedParameters, rootSteps, poseReceivers, partnerSenders;
             public string avatarsSdk, vrcFury;
-            public bool partnerToggleVerified;
+            public bool partnerToggleVerified, ownerDepthGaugeVerified, observerDepthGaugeVerified, sharedRootStepsVerified;
             public string[] sharedParameters;
         }
 
@@ -365,7 +434,12 @@ namespace SensaAvatarLab
                     if (sender.localOnly || !sender.transform.IsChildOf(rig) || Vector3.Distance(point, expected) > .001f)
                         throw new InvalidOperationException("Check remote sender geometry for " + tag);
                 }
-                CheckPartnerToggle(avatar, descriptor.baseAnimationLayers.Single(l => l.type == VRCAvatarDescriptor.AnimLayerType.FX).animatorController);
+                if (!parameters.Any(p => p.name == "Depth" && p.valueType == VRCExpressionParameters.ValueType.Float &&
+                    p.networkSynced && !p.saved && p.defaultValue == 0))
+                    throw new InvalidOperationException("Depth must be a synchronized Float starting at zero.");
+                var fx = descriptor.baseAnimationLayers.Single(l => l.type == VRCAvatarDescriptor.AnimLayerType.FX).animatorController;
+                CheckSharedControls(avatar, fx, true);
+                CheckSharedControls(avatar, fx, false);
                 var field = native.GetType().GetField("advancedParameters");
                 if (!native.allowOthers || !native.collisionTags.Contains("SensaLabContact") || !Equals(field.GetValue(native), Enum.Parse(field.FieldType, Reports)) ||
                     !avatar.GetComponentsInChildren<VRCPhysBone>(true).Any(b => b.parameter == "MyPB" && b.maxStretch > 0) ||
@@ -375,7 +449,8 @@ namespace SensaAvatarLab
                     avatarsSdk = UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.vrchat.avatars/package.json").version,
                     vrcFury = UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.vrcfury.vrcfury/package.json").version,
                     verifiedParameters = required.Length, rootSteps = Steps.Length, poseReceivers = 24,
-                    partnerSenders = 4, partnerToggleVerified = true, sharedParameters = new[] { Step, "Depth", Partner }
+                    partnerSenders = 4, partnerToggleVerified = true, ownerDepthGaugeVerified = true, observerDepthGaugeVerified = true,
+                    sharedRootStepsVerified = true, sharedParameters = new[] { Step, "Depth", Partner }
                 }, true));
                 Debug.Log("SENSA_PRESET_BENCH_VALIDATED " + required.Length + " FX/expression parameters");
             }
