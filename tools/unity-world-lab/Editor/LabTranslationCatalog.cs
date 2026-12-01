@@ -6,16 +6,17 @@ namespace SensaLab
     {
         internal static readonly Dictionary<string, string> Chinese = new Dictionary<string, string>
         {
-            { "PresetBench: align the shaft midpoint to the frame, tip inward. CAPTURE, then CENTER between axes.", "PresetBench：棒身中环对准方框，尖端朝内，按 CAPTURE 记下零位。换轴前按 CENTER。" },
+            { "Align band to frame, tip inward. CAPTURE. Compare 25% / CENTER (50%) / 75% to the Depth dial.", "中环对准胸前方框，尖端朝内，按 CAPTURE。用 25%、CENTER（50%）、75% 与头像 Depth 旋钮对照。" },
             { "Press the same axis twice for + / -. native-contact-xyz | pose-osr2 | pose-six-axis", "同一轴按两次测正负方向。native-contact-xyz | pose-osr2 | pose-six-axis" },
-            { "Avatar Root steps: self-four-anchor-xyz | self-contact-xyz. Use Home to end the plug test.", "头像 Root XYZ 菜单：self-four-anchor-xyz 或 self-contact-xyz。HOME 结束测试棒动作。" },
+            { "Root XYZ menu: self-four-anchor-xyz / self-contact-xyz.", "Root XYZ 菜单：self-four-anchor-xyz 或 self-contact-xyz。" },
+            { "Peer: turn EXTRA MARKERS and lollipop off. Enable Partner probe (R). Watch SenderType 2; world = 3.", "双人：关闭额外标记和棒棒糖，再打开右手 Partner probe。观察 SenderType：另一头像为 2，世界为 3。" },
             { "SIDE MISS: Pose outside, Contact still active. WITHDRAW: Contact off. CENTER: recover.", "SIDE MISS 横移出孔，Contact 仍接触。WITHDRAW 完全退出，Contact 门控关闭。CENTER 回中复测。" },
             { "ONE PLUG / THREE RECEIVER SETUPS", "一根测试棒，三种接收方式" },
             { "SPS: sps-limited / ogb-depth. Approach on axis, then move sideways at the same depth.", "SPS：选 sps-limited 或 ogb-depth。沿轴靠近，再保持深度左右平移。" },
             { "EXTRA MARKERS adds a tip Contact and three LabPair pose markers.", "额外标记开关启用尖端 Contact 和 LabPair 三个姿态点。" },
             { "Contact: match SensaLabContact on your Avatar receiver (SDK 3.10.6+).", "Contact：在头像接收器匹配 SensaLabContact 标签（SDK 3.10.6+）。" },
             { "Try native-contact-axial, then native-contact-separation. Compare sideways motion.", "先用 native-contact-axial，再用 native-contact-separation，对照横移时的读数。" },
-            { "Pose: select a FullFlow socket. Load pose-aligned-depth and select its actual path.", "Pose：选中 FullFlow 的一个 Socket，载入 pose-aligned-depth，改为实际路径。" },
+            { "pose-aligned-depth: chest = Main/Others. Palm / forearm: select that socket and path.", "pose-aligned-depth：胸前方框用 Main/Others。手掌或前臂需选中对应 Socket 和路径。" },
             { "Move through the opening, then out to the side. Check validity in Sensa.", "沿入口进退，再横移出孔口，在 Sensa 检查有效状态。" },
             { "For your own root tracker, move the Avatar prop against this stationary tip.", "测自身根点时，将测试棒固定，再相对棒尖移动头像道具。" },
             { "EXTRA MARKERS", "额外标记" },

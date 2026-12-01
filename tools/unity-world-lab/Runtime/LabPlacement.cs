@@ -39,6 +39,8 @@ namespace SensaLab
 
         public void Center() { FixedStop("CENTER", Vector3.zero); }
         public void SideMiss() { FixedStop("SIDE MISS", Vector3.right * .06f); }
+        public void QuarterDepth() { FixedStop("25%", Vector3.back * .05f); }
+        public void ThreeQuarterDepth() { FixedStop("75%", Vector3.forward * .05f); }
         public void Withdraw() { FixedStop("WITHDRAW", Vector3.back * .35f); }
 
         private void FixedStop(string label, Vector3 offset)

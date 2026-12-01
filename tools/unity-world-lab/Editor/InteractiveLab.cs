@@ -139,8 +139,8 @@ namespace SensaLab
             ValidatePresetRoutes();
         }
 
-        static readonly string[] AxisActions = { "CaptureCenter", "Center", "Depth", "Surge", "Sway", "Roll", "Yaw", "Pitch", "SideMiss", "Withdraw" };
-        static readonly string[] AxisLabels = { "CAPTURE", "CENTER", "Z / L0", "Y / L1", "X / L2", "ROLL / R0", "YAW / R1", "PITCH / R2", "SIDE MISS", "WITHDRAW" };
+        static readonly string[] AxisActions = { "CaptureCenter", "Center", "Depth", "Surge", "Sway", "Roll", "Yaw", "Pitch", "SideMiss", "Withdraw", "QuarterDepth", "ThreeQuarterDepth" };
+        static readonly string[] AxisLabels = { "CAPTURE", "CENTER", "Z / L0", "Y / L1", "X / L2", "ROLL / R0", "YAW / R1", "PITCH / R2", "SIDE MISS", "WITHDRAW", "25%", "75%" };
 
         static void ConfigureAxisControls(Transform area)
         {
@@ -231,11 +231,12 @@ namespace SensaLab
                 + "EXTRA MARKERS adds a tip Contact and three LabPair pose markers.\n"
                 + "Contact: match SensaLabContact on your Avatar receiver (SDK 3.10.6+).\n"
                 + "Try native-contact-axial, then native-contact-separation. Compare sideways motion.\n"
-                + "Pose: select a FullFlow socket. Load pose-aligned-depth and select its actual path.\n"
+                + "pose-aligned-depth: chest = Main/Others. Palm / forearm: select that socket and path.\n"
                 + "SIDE MISS: Pose outside, Contact still active. WITHDRAW: Contact off. CENTER: recover.\n"
-                + "PresetBench: align the shaft midpoint to the frame, tip inward. CAPTURE, then CENTER between axes.\n"
+                + "Align band to frame, tip inward. CAPTURE. Compare 25% / CENTER (50%) / 75% to the Depth dial.\n"
                 + "Press the same axis twice for + / -. native-contact-xyz | pose-osr2 | pose-six-axis\n"
-                + "Avatar Root steps: self-four-anchor-xyz | self-contact-xyz. Use Home to end the plug test.";
+                + "Root XYZ menu: self-four-anchor-xyz / self-contact-xyz.\n"
+                + "Peer: turn EXTRA MARKERS and lollipop off. Enable Partner probe (R). Watch SenderType 2; world = 3.";
             var board = area.Find(title);
             var text = board == null ? FunctionalLab.Board(area, title, new Vector3(0, 1f, .4f), instructions) : board.GetComponent<Text>();
             text.text = instructions;
@@ -284,17 +285,18 @@ namespace SensaLab
                     }
                 }
                 // Repeat fixed stops to detect a sign change or accumulated drift.
-                foreach (string action in new[] { "SideMiss", "SideMiss", "Withdraw", "Withdraw", "Center" })
+                foreach (string action in new[] { "QuarterDepth", "QuarterDepth", "ThreeQuarterDepth", "ThreeQuarterDepth", "SideMiss", "SideMiss", "Withdraw", "Withdraw", "Center" })
                 {
                     typeof(LabPlacement).GetMethod(action).Invoke(placement, null);
                     apply.Invoke(placement, new object[] { 1f });
                     var tip = Quaternion.Inverse(basis) * (target.transform.TransformPoint(Vector3.forward * .20f) - pivot);
                     var expected = action == "SideMiss" ? new Vector3(.06f, 0, .10f) :
-                        action == "Withdraw" ? Vector3.back * .25f : Vector3.forward * .10f;
+                        action == "Withdraw" ? Vector3.back * .25f : Vector3.forward *
+                        (action == "QuarterDepth" ? .05f : action == "ThreeQuarterDepth" ? .15f : .10f);
                     bool insideAperture = tip.z > 0 && new Vector2(tip.x, tip.y).magnitude <= SensaPoseProtocol.ApertureRadius;
                     bool touching = tip.magnitude < .21f + SensaPoseProtocol.MarkerRadius;
                     if (Vector3.Distance(tip, expected) > .00001f || Quaternion.Angle(target.transform.rotation, basis) > .1f ||
-                        insideAperture != (action == "Center") || touching != (action != "Withdraw"))
+                        insideAperture != (action != "SideMiss" && action != "Withdraw") || touching != (action != "Withdraw"))
                         throw new InvalidOperationException("Incorrect calibrated gate stop: " + action);
                 }
                 return shifts.Length * 2;

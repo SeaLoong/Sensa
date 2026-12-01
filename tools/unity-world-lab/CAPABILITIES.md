@@ -33,7 +33,7 @@
 
 ### 08 号台逐轴验收
 
-穿上 **PresetBench**，可直接使用预设里的 `MyContact`、`MyPB`、`Main/Others`、`Root` 和 `Depth`。打开 EXTRA MARKERS，把棒尖朝向胸前方框内侧，棒身中环对准框心，松手并按 CAPTURE。保持头像位置和朝向，先在 Sensa 观察输入与轴预览。每次从 CENTER 开始，同一个按钮按一次到正端，再按一次到负端，每段移动 0.6 秒。重新拿棒、放置或 HOME 后要再次 CAPTURE。
+穿上已安装 Preset bench 的 **FullFlow** 或独立的 **PresetBench**，可直接使用预设里的 `MyContact`、`MyPB`、`Main/Others`、`Root` 和 `Depth`。打开 EXTRA MARKERS，把棒尖朝向胸前方框内侧，棒身中环对准框心，松手并按 CAPTURE。保持头像位置和朝向，先在 Sensa 观察输入与轴预览。按 25%、CENTER、75% 分别定位到 5、10、15 cm 插入深度。将头像的独立 Depth / L0 旋钮调到同一刻度，对照 Sensa 的 Pose 深度。每次从 CENTER 开始，同一个按钮按一次到正端，再按一次到负端，每段移动 0.6 秒。重新拿棒、放置或 HOME 后要再次 CAPTURE。
 
 | 选用预设 | 操作与预期 |
 | --- | --- |

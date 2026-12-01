@@ -36,7 +36,7 @@ namespace SensaAvatarLab
             EditorSceneManager.CloseScene(shaderScene, true);
             // The bench is self-contained; the SPS prop and measurement selectors retain their original Off defaults.
             EditorSceneManager.SetActiveScene(scene); EditorSceneManager.SaveScene(scene, Scene); AvatarLabLocalization.SaveAssets();
-            FullFlowInteraction.Upgrade();Validate();
+            FullFlowInteraction.Upgrade(); PresetBench.InstallInFullFlow(); Validate();
         }
         [Serializable] public class Report
         {
@@ -134,6 +134,7 @@ namespace SensaAvatarLab
                 if (!report.passed) throw new InvalidOperationException(AvatarLabLocalization.Text("FullFlow bundle contract failed."));
             }
             finally { bundle.Unload(true); }
+            PresetBench.InspectFullFlowBundle();
         }
     }
 }

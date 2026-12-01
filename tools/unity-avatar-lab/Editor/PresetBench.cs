@@ -191,6 +191,33 @@ namespace SensaAvatarLab
             if (!EditorSceneManager.SaveScene(scene, Scene)) throw new IOException("Could not save " + Scene);
         }
 
+        [MenuItem("Tools/Sensa Avatar Lab/Install preset bench in FullFlow")]
+        public static void InstallInFullFlow()
+        {
+            Create();
+            var scene = EditorSceneManager.OpenScene(FullFlowAvatar.Scene);
+            var avatar = scene.GetRootGameObjects().Single(g => g.GetComponent<VRCAvatarDescriptor>() != null);
+            var hand = avatar.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.RightHand);
+            var bench = avatar.transform.Find("Preset bench");
+            var probe = hand.Find(PartnerName);
+            if (bench != null && probe != null) return;
+            var sourceScene = EditorSceneManager.OpenScene(Scene, OpenSceneMode.Additive);
+            try
+            {
+                var source = sourceScene.GetRootGameObjects().Single(g => g.GetComponent<VRCAvatarDescriptor>() != null);
+                if (bench == null) CopyFixture(source.transform.Find("Preset bench"), avatar.transform);
+                if (probe == null) CopyFixture(source.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.RightHand).Find(PartnerName), hand);
+                if (!EditorSceneManager.SaveScene(scene)) throw new IOException("Could not save " + FullFlowAvatar.Scene);
+            }
+            finally { EditorSceneManager.CloseScene(sourceScene, true); }
+        }
+
+        static void CopyFixture(Transform source, Transform parent)
+        {
+            var fixture = UnityEngine.Object.Instantiate(source.gameObject, parent, false);
+            fixture.name = source.name;
+        }
+
         static bool AddDepthGauge(GameObject avatar)
         {
             var bench = avatar.transform.Find("Preset bench");
@@ -384,11 +411,14 @@ namespace SensaAvatarLab
             public string[] sharedParameters;
         }
 
-        public static void InspectBundle()
+        public static void InspectBundle() => InspectBundle("PresetBench", "preset-bench");
+        internal static void InspectFullFlowBundle() => InspectBundle("FullFlow", "full-flow-presets");
+
+        static void InspectBundle(string variant, string reportName)
         {
             ValidateSteps();
-            var bundle = AssetBundle.LoadFromFile("Builds/Sensa-Chocolat-PresetBench.vrca");
-            if (bundle == null) throw new IOException("Build PresetBench first.");
+            var bundle = AssetBundle.LoadFromFile("Builds/Sensa-Chocolat-" + variant + ".vrca");
+            if (bundle == null) throw new IOException("Build " + variant + " first.");
             try
             {
                 var avatar = bundle.LoadAllAssets<GameObject>().Single(g => g.GetComponent<VRCAvatarDescriptor>() != null);
@@ -421,13 +451,13 @@ namespace SensaAvatarLab
                 if (!controls.Any(c => c.type == VRCExpressionsMenu.Control.ControlType.Toggle && c.parameter?.name == Partner && c.value == 1) ||
                     !parameters.Any(p => p.name == Partner && p.networkSynced && !p.saved && p.defaultValue == 0 && p.valueType == VRCExpressionParameters.ValueType.Bool))
                     throw new InvalidOperationException("Partner probe toggle must be shared and initially off.");
-                var senders = avatar.GetComponentsInChildren<VRCContactSender>(true);
+
                 var rightHand = avatar.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.RightHand);
                 var rig = rightHand.Find(PartnerName);
                 if (rig == null || rig.gameObject.activeSelf) throw new InvalidOperationException("Check the right-hand partner probe's initial state.");
                 foreach (var tag in SensaPoseProtocol.Markers.Select(m => SensaPoseProtocol.Tag("LabPair", m)).Concat(new[] { "SensaLabContact" }))
                 {
-                    var sender = senders.Single(s => s.collisionTags.Contains(tag));
+                    var sender = rig.GetComponentsInChildren<VRCContactSender>(true).Single(s => s.collisionTags.Contains(tag));
                     var point = rig.InverseTransformPoint((sender.rootTransform ?? sender.transform).TransformPoint(sender.position));
                     var expected = tag == "SensaLabContact" || tag == SensaPoseProtocol.Tag("LabPair", "Tip") ? Vector3.forward * .20f :
                         tag == SensaPoseProtocol.Tag("LabPair", "Side") ? Vector3.right * .03f : Vector3.zero;
@@ -445,7 +475,7 @@ namespace SensaAvatarLab
                     !avatar.GetComponentsInChildren<VRCPhysBone>(true).Any(b => b.parameter == "MyPB" && b.maxStretch > 0) ||
                     receivers.Count(r => r.parameter != null && r.parameter.StartsWith("Sensa/Pose/v1/Main/Others/")) != 24)
                     throw new InvalidOperationException("PresetBench native inputs did not survive the SDK build.");
-                File.WriteAllText("Validation/sdk-preset-bench-contents.json", JsonUtility.ToJson(new BundleReport {
+                File.WriteAllText("Validation/sdk-" + reportName + "-contents.json", JsonUtility.ToJson(new BundleReport {
                     avatarsSdk = UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.vrchat.avatars/package.json").version,
                     vrcFury = UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.vrcfury.vrcfury/package.json").version,
                     verifiedParameters = required.Length, rootSteps = Steps.Length, poseReceivers = 24,

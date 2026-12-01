@@ -284,7 +284,7 @@ test('case 08 clears the aperture, withdraws and returns to half insertion', { t
   const observations = [];
   try {
     for (const [stop, x, z, engaged] of [
-      ['CENTER', 0, 0, true], ['SIDE MISS', .06, 0, false], ['WITHDRAW', 0, -.35, false], ['CENTER', 0, 0, true],
+      ['25%', 0, -.05, true], ['75%', 0, .05, true], ['CENTER', 0, 0, true], ['SIDE MISS', .06, 0, false], ['WITHDRAW', 0, -.35, false], ['CENTER', 0, 0, true],
     ]) {
       await feed.set(samples(x, z));
       let observed;
@@ -292,7 +292,7 @@ test('case 08 clears the aperture, withdraws and returns to half insertion', { t
         observed = (await rig.overview()).poseTracking.observations.find(row => row.instance === 'Main' && row.party === 'Others');
         return observed?.valid && observed.sampleCount === 24 && observed.engaged === engaged &&
           Math.abs(observed.tip.x - x) < .001 && Math.abs(observed.tip.z - (z + .1)) < .001 &&
-          Math.abs(observed.depth - (engaged ? .5 : 0)) < .001;
+          Math.abs(observed.depth - (engaged ? (z + .1) / .2 : 0)) < .001;
       }).toBe(true);
       observations.push({ stop, tip: observed.tip, engaged: observed.engaged, depth: observed.depth });
     }

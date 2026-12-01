@@ -33,7 +33,7 @@ Toggle EXTRA MARKERS off before pairing with another player's Pose Plug to avoid
 
 ### Case 08 axis checks
 
-Wear **PresetBench** to use the catalog paths `MyContact`, `MyPB`, `Main/Others`, `Root` and `Depth` as supplied. Enable EXTRA MARKERS, point the tip into the frame on the front of the avatar, align the shaft's midpoint band with the center of the frame, release it and press CAPTURE. Keep the avatar still and watch the Sensa input and axis previews. Start each axis from CENTER. Press the same button once for positive, again for negative. Travel takes 0.6 seconds. Capture again after picking up, placing or resetting the plug.
+Wear **FullFlow** with the Preset bench installed, or **PresetBench**, to use the catalog paths `MyContact`, `MyPB`, `Main/Others`, `Root` and `Depth` as supplied. Enable EXTRA MARKERS, point the tip into the frame on the front of the avatar, align the shaft's midpoint band with the center of the frame, release it and press CAPTURE. Keep the avatar still and watch the Sensa input and axis previews. Use 25%, CENTER and 75% for reference insertion depths of 5, 10 and 15 cm. At each stop compare the measured Pose depth with the same value on the avatar’s independent Depth / L0 dial. Start each axis from CENTER. Press the same button once for positive, again for negative. Travel takes 0.6 seconds. Capture again after picking up, placing or resetting the plug.
 
 | Presets | Action and expected observation |
 | --- | --- |
